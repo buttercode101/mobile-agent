@@ -6,15 +6,17 @@ import android.graphics.Path
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 class DeviceActorAccessibilityService : AccessibilityService() {
   override fun onServiceConnected() {
     super.onServiceConnected()
     instance.set(this)
+    treeRevision.incrementAndGet()
   }
 
-  override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) { treeRevision.incrementAndGet() }
   override fun onInterrupt() = Unit
 
   override fun onDestroy() {
@@ -24,10 +26,13 @@ class DeviceActorAccessibilityService : AccessibilityService() {
 
   fun snapshot(): Map<String, Any?> {
     val root = rootInActiveWindow ?: return mapOf("available" to false, "nodes" to emptyList<Any>())
+    val revision = treeRevision.get()
     val nodes = mutableListOf<Map<String, Any?>>()
     collect(root, nodes, 0, "0")
+    if (revision != treeRevision.get()) return mapOf("available" to false, "stale" to true, "nodes" to emptyList<Any>())
     return mapOf(
       "available" to true,
+      "treeVersion" to revision,
       "packageName" to root.packageName?.toString(),
       "className" to root.className?.toString(),
       "windowId" to root.windowId,
@@ -61,14 +66,17 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     }
   }
 
-  fun performNodeAction(path: String, action: String, value: String?): Boolean {
-    val parts = path.split(".").mapNotNull { it.toIntOrNull() }
-    if (parts.isEmpty()) return false
+  fun performNodeAction(path: String, expectedTreeVersion: Long, action: String, value: String?): Boolean {
+    if (treeRevision.get() != expectedTreeVersion) return false
+    val parts = path.split(".").map { it.toIntOrNull() ?: return false }
+    if (parts.isEmpty() || parts.size > 19 || parts.first() != 0 || parts.any { it < 0 }) return false
     var node: AccessibilityNodeInfo = rootInActiveWindow ?: return false
     for (index in parts.drop(1)) {
       val child = node.getChild(index) ?: return false
       node = child
     }
+    if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
+    if (action == "setText" && node.isPassword) return false
     return when (action) {
       "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
       "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -83,7 +91,11 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     }
   }
 
-  fun gesture(x: Float, y: Float, endX: Float, endY: Float, durationMs: Long): Boolean {
+  fun gesture(x: Float, y: Float, endX: Float, endY: Float, durationMs: Long, expectedTreeVersion: Long): Boolean {
+    if (treeRevision.get() != expectedTreeVersion) return false
+    val metrics = resources.displayMetrics
+    if (listOf(x, y, endX, endY).any { !it.isFinite() }) return false
+    if (x !in 0f..metrics.widthPixels.toFloat() || endX !in 0f..metrics.widthPixels.toFloat() || y !in 0f..metrics.heightPixels.toFloat() || endY !in 0f..metrics.heightPixels.toFloat()) return false
     val path = Path().apply { moveTo(x, y); lineTo(endX, endY) }
     val gesture = GestureDescription.Builder()
       .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(80, 2000)))
@@ -93,6 +105,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
 
   companion object {
     private val instance = AtomicReference<DeviceActorAccessibilityService?>(null)
+    private val treeRevision = AtomicLong(0)
     fun current() = instance.get()
   }
 }

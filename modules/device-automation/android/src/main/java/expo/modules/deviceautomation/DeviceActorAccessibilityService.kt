@@ -51,7 +51,6 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     val sensitive = node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive)
     val rect = android.graphics.Rect()
     node.getBoundsInScreen(rect)
-    val sensitive = node.isPassword
     out.add(mapOf(
       "id" to path,
       "text" to if (sensitive) null else node.text?.toString()?.take(500),

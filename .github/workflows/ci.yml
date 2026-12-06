@@ -1,21 +1,24 @@
 name: CI
 
+concurrency:
+  group: mobile-agent-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
-      - main
-      - dev
+      - 'buttercode/**'
   pull_request:
-    branches:
-      - main
-      - dev
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    name: Test & Validate
+    name: Type-check, test and validate
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,8 +37,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Type-check application
+        run: pnpm exec tsc --noEmit
+
+      - name: Verify distribution configuration
+        run: node scripts/verify-distribution-config.mjs
+
       - name: Run unit tests
         run: pnpm test
 
       - name: Verify downloadable model catalogs
         run: pnpm catalog:verify
+
+      - name: Validate product website
+        run: node website/verify.mjs

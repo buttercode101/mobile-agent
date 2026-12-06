@@ -18,7 +18,7 @@ import {
 export function createDeviceControlTool() {
   return tool({
     description:
-      "Interact with the user's Android device after they have explicitly enabled Mobile Agent's AccessibilityService. Use action=getScreenTree to inspect the current visible UI before acting. Use node actions with a fresh node id from that tree. Available actions: getScreenTree, openAccessibilitySettings, click, typeText, focus, longClick, scrollForward, scrollBackward, swipe, back, home, recents, notifications, quickSettings. Always inspect again after consequential actions and report only verified outcomes. Never claim an action succeeded unless the native API confirms it. Android secure screens and protected content may be unavailable.",
+      "Interact with the user's Android device after they have explicitly enabled Mobile Agent's AccessibilityService. Use action=getScreenTree to inspect the current visible UI before acting. Use node actions with a fresh node id and the exact treeVersion from that tree. Any screen change invalidates the snapshot; inspect again if an action fails. Swipe also requires the latest treeVersion. Available actions: getScreenTree, openAccessibilitySettings, click, typeText, focus, longClick, scrollForward, scrollBackward, swipe, back, home, recents, notifications, quickSettings. Always inspect again after consequential actions and report only verified outcomes. Never claim an action succeeded unless the native API confirms it. Android secure screens and protected content may be unavailable.",
     inputSchema: z.object({
       action: z.enum([
         "getScreenTree",
@@ -37,6 +37,7 @@ export function createDeviceControlTool() {
         "quickSettings",
       ]),
       nodeId: z.string().optional().describe("Node id from the latest getScreenTree result."),
+      treeVersion: z.number().int().nonnegative().optional().describe("Exact treeVersion returned by the latest getScreenTree; required for node actions and swipe."),
       text: z.string().optional().describe("Text to enter into an editable UI node."),
       x: z.number().optional().describe("Swipe start X in screen pixels."),
       y: z.number().optional().describe("Swipe start Y in screen pixels."),
@@ -70,16 +71,18 @@ export function createDeviceControlTool() {
       }
 
       if (input.action === "swipe") {
+        if (input.treeVersion == null) throw new Error("swipe requires treeVersion from a fresh getScreenTree result.");
         if ([input.x, input.y, input.endX, input.endY].some((v) => typeof v !== "number")) {
           throw new Error("swipe requires x, y, endX and endY screen coordinates.");
         }
         return {
-          success: await performDeviceGesture(input.x!, input.y!, input.endX!, input.endY!, input.durationMs ?? 350),
+          success: await performDeviceGesture(input.x!, input.y!, input.endX!, input.endY!, input.durationMs ?? 350, input.treeVersion),
           action: "swipe",
         };
       }
 
       if (!input.nodeId) throw new Error(`${input.action} requires nodeId from a fresh screen tree.`);
+      if (input.treeVersion == null) throw new Error(`${input.action} requires treeVersion from a fresh screen tree.`);
       const actionMap = {
         click: "click",
         typeText: "setText",
@@ -92,7 +95,7 @@ export function createDeviceControlTool() {
         throw new Error("typeText requires text.");
       }
       return {
-        success: await performDeviceNodeAction(input.nodeId, actionMap[input.action as keyof typeof actionMap], input.text),
+        success: await performDeviceNodeAction(input.nodeId, input.treeVersion, actionMap[input.action as keyof typeof actionMap], input.text),
         action: input.action,
         nodeId: input.nodeId,
       };

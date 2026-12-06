@@ -1,6 +1,8 @@
 name: Android distribution builds
 
 on:
+  push:
+    branches: [buttercode/full-product]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]

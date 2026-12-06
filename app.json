@@ -10,12 +10,9 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "updates": {
-      "url": "https://u.expo.dev/7944daea-4e83-4c42-8bb5-604ac6ec6ea8"
-    },
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.tecnicalbot.mobileagent",
+      "bundleIdentifier": "com.buttercode.mobileagent",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -26,7 +23,7 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.REQUEST_INSTALL_PACKAGES",
@@ -49,7 +46,7 @@
         "monochromeImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.tecnicalbot.mobileagent"
+      "package": "com.buttercode.mobileagent"
     },
     "web": {
       "output": "server",
@@ -142,11 +139,7 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "7944daea-4e83-4c42-8bb5-604ac6ec6ea8"
-      }
-    },
-    "owner": "tecnicalbot"
+      "router": {}
+    }
   }
 }

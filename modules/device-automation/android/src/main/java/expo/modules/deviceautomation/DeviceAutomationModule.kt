@@ -42,7 +42,12 @@ class DeviceAutomationModule : Module() {
       }
       screenCapturePromise = promise
       val manager = activity.getSystemService(MediaProjectionManager::class.java)
-      activity.startActivityForResult(manager.createScreenCaptureIntent(), SCREEN_CAPTURE_REQUEST)
+      try {
+        activity.startActivityForResult(manager.createScreenCaptureIntent(), SCREEN_CAPTURE_REQUEST)
+      } catch (_: Exception) {
+        screenCapturePromise = null
+        promise.resolve(false)
+      }
     }.runOnQueue(Queues.MAIN)
 
     OnActivityResult { activity, payload ->
@@ -79,7 +84,6 @@ class DeviceAutomationModule : Module() {
     AsyncFunction("stopScreenCapture") {
       val context = appContext.reactContext ?: return@AsyncFunction false
       context.stopService(Intent(context, DeviceScreenCaptureService::class.java))
-      true
     }
 
     AsyncFunction("getRuntimeConditions") {

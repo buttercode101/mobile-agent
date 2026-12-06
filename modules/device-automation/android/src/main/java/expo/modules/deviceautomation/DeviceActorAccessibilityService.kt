@@ -27,18 +27,22 @@ class DeviceActorAccessibilityService : AccessibilityService() {
 
   fun snapshot(): Map<String, Any?> {
     val root = rootInActiveWindow ?: return mapOf("available" to false, "nodes" to emptyList<Any>())
-    val revision = treeRevision.get()
-    val nodes = mutableListOf<Map<String, Any?>>()
-    collect(root, nodes, 0, "0")
-    if (revision != treeRevision.get()) return mapOf("available" to false, "stale" to true, "nodes" to emptyList<Any>())
-    return mapOf(
-      "available" to true,
-      "treeVersion" to revision,
-      "packageName" to root.packageName?.toString(),
-      "className" to root.className?.toString(),
-      "windowId" to root.windowId,
-      "nodes" to nodes,
-    )
+    try {
+      val revision = treeRevision.get()
+      val nodes = mutableListOf<Map<String, Any?>>()
+      collect(root, nodes, 0, "0")
+      if (revision != treeRevision.get()) return mapOf("available" to false, "stale" to true, "nodes" to emptyList<Any>())
+      return mapOf(
+        "available" to true,
+        "treeVersion" to revision,
+        "packageName" to root.packageName?.toString(),
+        "className" to root.className?.toString(),
+        "windowId" to root.windowId,
+        "nodes" to nodes,
+      )
+    } finally {
+      root.recycle()
+    }
   }
 
   private fun collect(node: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int, path: String) {
@@ -63,7 +67,11 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     ))
     for (i in 0 until node.childCount) {
       val child = node.getChild(i) ?: continue
-      collect(child, out, depth + 1, "$path.$i")
+      try {
+        collect(child, out, depth + 1, "$path.$i")
+      } finally {
+        child.recycle()
+      }
     }
   }
 
@@ -71,24 +79,31 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     if (treeRevision.get() != expectedTreeVersion) return false
     val parts = path.split(".").map { it.toIntOrNull() ?: return false }
     if (parts.isEmpty() || parts.size > 19 || parts.first() != 0 || parts.any { it < 0 }) return false
-    var node: AccessibilityNodeInfo = rootInActiveWindow ?: return false
-    for (index in parts.drop(1)) {
-      val child = node.getChild(index) ?: return false
-      node = child
-    }
-    if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
-    if (action == "setText" && node.isPassword) return false
-    return when (action) {
-      "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-      "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-      "setText" -> {
-        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value.orEmpty()) }
-        node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    val root = rootInActiveWindow ?: return false
+    val acquired = mutableListOf(root)
+    try {
+      var node = root
+      for (index in parts.drop(1)) {
+        val child = node.getChild(index) ?: return false
+        acquired.add(child)
+        node = child
       }
-      "scrollForward" -> node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-      "scrollBackward" -> node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-      "longClick" -> node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
-      else -> false
+      if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
+      if (action == "setText" && node.isPassword) return false
+      return when (action) {
+        "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        "setText" -> {
+          val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value.orEmpty()) }
+          node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        }
+        "scrollForward" -> node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        "scrollBackward" -> node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+        "longClick" -> node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+        else -> false
+      }
+    } finally {
+      acquired.asReversed().forEach { it.recycle() }
     }
   }
 

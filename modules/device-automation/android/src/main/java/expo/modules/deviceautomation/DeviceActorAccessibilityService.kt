@@ -20,6 +20,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
   override fun onInterrupt() = Unit
 
   override fun onDestroy() {
+    treeRevision.incrementAndGet()
     instance.compareAndSet(this, null)
     super.onDestroy()
   }

@@ -175,17 +175,17 @@ export default function DeviceControlSettingsScreen() {
               </View>
               <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
                 <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
-                  {runtimeConditions?.charging ? "Charging" : "Not charging"}
+                  {runtimeConditions ? (runtimeConditions.charging ? "Charging" : "Not charging") : "Checking power"}
                 </Text>
               </View>
               <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
                 <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
-                  {runtimeConditions?.powerSaveMode ? "Power saver on" : "Power saver off"}
+                  {runtimeConditions ? (runtimeConditions.powerSaveMode ? "Power saver on" : "Power saver off") : "Checking power saver"}
                 </Text>
               </View>
               <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
                 <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
-                  {runtimeConditions?.networkMetered ? "Metered connection" : `Network: ${runtimeConditions?.networkTransport ?? "checking"}`}
+                  {runtimeConditions ? (runtimeConditions.networkMetered ? "Metered connection" : `Network: ${runtimeConditions.networkTransport}`) : "Checking network"}
                 </Text>
               </View>
             </View>

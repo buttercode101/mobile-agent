@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - dev
+      - 'buttercode/**'
   pull_request:
     branches:
       - main
       - dev
+      - 'buttercode/**'
   workflow_dispatch:
 
 jobs:

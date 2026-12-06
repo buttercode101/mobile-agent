@@ -8,6 +8,7 @@ export const MUTATING_BUILT_IN_TOOL_NAMES = new Set([
   "createFile",
   "deleteApp",
   "deleteEntry",
+  "device",
   "downloadFile",
   "edit",
   "exportEditorPackage",
@@ -30,6 +31,7 @@ export const MUTATING_BUILT_IN_TOOL_NAMES = new Set([
 
 export const SUBAGENT_DEFAULT_DENIED_TOOL_NAMES = new Set([
   "cancel_schedule",
+  "device",
   "forgetMemory",
   "importSkillFromUrl",
   "list_schedules",

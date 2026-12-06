@@ -33,7 +33,7 @@ The Buttercode fork is under active development and does not yet publish a verif
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec expo prebuild --platform android --no-install
+MOBILE_AGENT_DISTRIBUTION=direct pnpm exec expo prebuild --platform android --no-install --clean
 cd android
 ./gradlew :app:assembleDebug --no-daemon
 ```

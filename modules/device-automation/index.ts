@@ -28,6 +28,7 @@ export type DeviceScreenTree = {
 }
 
 type NativeDeviceAutomation = {
+  isAccessibilityServiceDeclared(): Promise<boolean>
   isServiceEnabled(): Promise<boolean>
   openAccessibilitySettings(): Promise<boolean>
   getRuntimeConditions(): Promise<{ batteryPercent: number | null; charging: boolean; powerSaveMode: boolean; networkMetered: boolean; networkTransport: string; screenCaptureActive: boolean }>
@@ -48,6 +49,10 @@ const Native = Platform.OS === 'android'
   : null
 
 export const isDeviceAutomationAvailable = Platform.OS === 'android'
+
+export async function isAccessibilityAutomationIncluded(): Promise<boolean> {
+  return Native ? Native.isAccessibilityServiceDeclared() : false
+}
 
 export async function isDeviceActorEnabled(): Promise<boolean> {
   return Native ? Native.isServiceEnabled() : false

@@ -88,6 +88,7 @@ class DeviceAutomationModule : Module() {
         }
         .distinctBy { it["packageName"] }
         .sortedBy { it["name"]?.lowercase() }
+        .take(100)
     }
 
     AsyncFunction("launchApp") { packageName: String ->

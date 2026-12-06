@@ -1,17 +1,19 @@
 # Mobile Agent
 
-Mobile Agent is an open-source AI agent built specifically for mobile devices that runs entirely on your phone.
+Mobile Agent is an open-source, local-first AI agent for Android. Use supported on-device models for offline work or connect cloud providers when you choose.
 
 ## Demo
 
-[![Mobile Agent demo](https://img.youtube.com/vi/_P_SQ0MW-aU/maxresdefault.jpg)](https://youtu.be/_P_SQ0MW-aU?si=klxA4b7RU3Y2j5iy)
+[![Upstream Mobile Agent demo](https://img.youtube.com/vi/_P_SQ0MW-aU/maxresdefault.jpg)](https://youtu.be/_P_SQ0MW-aU?si=klxA4b7RU3Y2j5iy)
+
+This video demonstrates the upstream foundation; Buttercode-specific device-control work is under active development.
 
 ## Features
 
 - Connects with OpenCode, Antigravity, Claude, Codex, Gemini CLI, Qwen Code, Kimi Code, GitHub Copilot, Goose, Cursor, Kiro, and Mistral Vibe.
 - Generate/Edit videos without any video generate model.
 - On-device models that can run completely offline
-- Runs completely on-device
+- Local-first runtime; cloud providers are optional
 - No external server required
 - MCP support
 - Skills system
@@ -23,14 +25,22 @@ Mobile Agent is an open-source AI agent built specifically for mobile devices th
 - Agent-built apps that install to your home screen (no store, no APK)
 - Voice to text support.
 
-## Installation
+## Build from source
 
-The application is distributed through GitHub Releases.
+The Buttercode fork is under active development and does not yet publish a verified APK release. Build a native Android development APK from source:
 
-1. Download the latest APK from the Releases page.
-2. Install the APK on your Android device.
-3. Grant the required permissions.
-4. Start using Mobile Agent.
+**Requirements:** Node.js 22, pnpm 10.29.2, Java 17 and an Android SDK installation configured for Gradle.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec expo prebuild --platform android --no-install
+cd android
+./gradlew :app:assembleDebug --no-daemon
+```
+
+Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android device. This project uses custom native Expo modules and cannot run in Expo Go.
+
+For device-control permissions and the MediaProjection capture lifecycle, see [Android device actor](docs/device-control.md).
 
 ## Connect a host harness
 

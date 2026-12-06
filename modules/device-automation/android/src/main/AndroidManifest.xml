@@ -12,5 +12,9 @@
         android:name="android.accessibilityservice"
         android:resource="@xml/device_actor_accessibility_service" />
     </service>
+    <service
+      android:name="expo.modules.deviceautomation.DeviceScreenCaptureService"
+      android:exported="false"
+      android:foregroundServiceType="mediaProjection" />
   </application>
 </manifest>

@@ -2,6 +2,7 @@ package expo.modules.deviceautomation
 
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ComponentName
 import android.os.BatteryManager
 import android.os.PowerManager
 import android.net.ConnectivityManager
@@ -20,6 +21,19 @@ class DeviceAutomationModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("DeviceAutomation")
+
+    AsyncFunction("isAccessibilityServiceDeclared") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      try {
+        context.packageManager.getServiceInfo(
+          ComponentName(context, DeviceActorAccessibilityService::class.java),
+          0,
+        )
+        true
+      } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+        false
+      }
+    }
 
     AsyncFunction("isServiceEnabled") {
       val context = appContext.reactContext ?: return@AsyncFunction false

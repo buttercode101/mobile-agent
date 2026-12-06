@@ -91,7 +91,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
         node = child
       }
       if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
-      if (action == "setText" && (!node.isEditable || node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive))) return false
+      if (action == "setText" && (!node.isEditable || node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive) || (value?.length ?: 0) > 5000)) return false
       return when (action) {
         "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)

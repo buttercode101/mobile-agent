@@ -29,7 +29,7 @@ This video demonstrates the upstream foundation; Buttercode-specific device-cont
 
 The Buttercode fork is under active development and does not yet publish a verified APK release. Build a native Android development APK from source:
 
-**Requirements:** Node.js 22, pnpm 10.29.2, Java 17 and an Android SDK installation configured for Gradle.
+**Requirements:** Node.js 22, pnpm 10.29.2, Java 17, Android platform SDK 36 and Android build-tools 36.0.0 configured for Gradle.
 
 ```bash
 pnpm install --frozen-lockfile

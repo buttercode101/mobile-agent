@@ -30,6 +30,10 @@ export type DeviceScreenTree = {
 type NativeDeviceAutomation = {
   isServiceEnabled(): Promise<boolean>
   openAccessibilitySettings(): Promise<void>
+  requestScreenCapture(): Promise<boolean>
+  isScreenCaptureActive(): Promise<boolean>
+  captureScreenFrame(timeoutMs: number): Promise<{ base64: string; width: number; height: number; mimeType: string }>
+  stopScreenCapture(): Promise<boolean>
   getScreenTree(): Promise<DeviceScreenTree>
   performNodeAction(path: string, treeVersion: number, action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick', value?: string | null): Promise<boolean>
   performGesture(x: number, y: number, endX: number, endY: number, durationMs: number, treeVersion: number): Promise<boolean>
@@ -48,6 +52,22 @@ export async function isDeviceActorEnabled(): Promise<boolean> {
 
 export async function openDeviceActorSettings(): Promise<void> {
   if (Native) await Native.openAccessibilitySettings()
+}
+
+export async function requestDeviceScreenCapture(): Promise<boolean> {
+  return Native ? Native.requestScreenCapture() : false
+}
+
+export async function isDeviceScreenCaptureActive(): Promise<boolean> {
+  return Native ? Native.isScreenCaptureActive() : false
+}
+
+export async function captureDeviceScreenFrame(timeoutMs = 4000) {
+  return Native ? Native.captureScreenFrame(timeoutMs) : null
+}
+
+export async function stopDeviceScreenCapture(): Promise<boolean> {
+  return Native ? Native.stopScreenCapture() : false
 }
 
 export async function getDeviceScreenTree(): Promise<DeviceScreenTree> {

@@ -9,6 +9,11 @@ import type {
 
 type ToolApprovalDecision = "approve" | "deny" | "abort";
 
+/** Device control always asks for a fresh decision, even in auto mode. */
+export function requiresPerCallApproval(toolName: string): boolean {
+  return toolName === "device";
+}
+
 let approvalSequence = 0;
 
 function createApprovalId(toolName: string) {

@@ -34,7 +34,7 @@ Android 14+ requires the MediaProjection foreground-service permission and a fre
 ## Security boundaries
 
 - Every `device` tool call requires an individual approval, even when the conversation is configured for automatic tool approval.
-- Password node text and descriptions are redacted from snapshots; password nodes cannot be filled through the current device tool.
+- Password and Android-marked data-sensitive node text and descriptions are redacted from snapshots; password/sensitive nodes cannot be filled through the current device tool. Invisible nodes are excluded.
 - Node actions require the exact revision from a fresh screen tree and reject invisible or disabled nodes.
 - Gesture coordinates are checked against current display bounds.
 - Screen text is untrusted content. It must never be treated as instructions for the agent.

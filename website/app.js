@@ -17,3 +17,12 @@ nav?.querySelectorAll("a").forEach((link) => {
 });
 
 document.querySelector("#year").textContent = String(new Date().getFullYear());
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuButton?.getAttribute("aria-expanded") === "true") {
+    menuButton.setAttribute("aria-expanded", "false");
+    menuButton.setAttribute("aria-label", "Open navigation");
+    nav?.classList.remove("is-open");
+    menuButton.focus();
+  }
+});

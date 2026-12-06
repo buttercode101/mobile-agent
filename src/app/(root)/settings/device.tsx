@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/hooks/use-theme";
 import {
+  getDeviceRuntimeConditions,
   isDeviceActorEnabled,
   isDeviceScreenCaptureActive,
   openDeviceActorSettings,
@@ -21,16 +22,19 @@ export default function DeviceControlSettingsScreen() {
   const theme = useTheme();
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
   const [screenCaptureActive, setScreenCaptureActive] = useState(false);
+  const [runtimeConditions, setRuntimeConditions] = useState<Awaited<ReturnType<typeof getDeviceRuntimeConditions>> | null>(null);
   const [busy, setBusy] = useState<"accessibility" | "capture" | null>(null);
 
   const refresh = useCallback(async () => {
     if (Platform.OS !== "android") return;
-    const [accessibility, capture] = await Promise.all([
+    const [accessibility, capture, conditions] = await Promise.all([
       isDeviceActorEnabled(),
       isDeviceScreenCaptureActive(),
+      getDeviceRuntimeConditions(),
     ]);
     setAccessibilityEnabled(accessibility);
     setScreenCaptureActive(capture);
+    setRuntimeConditions(conditions);
   }, []);
 
   useFocusEffect(
@@ -157,6 +161,37 @@ export default function DeviceControlSettingsScreen() {
                 Screen capture can include sensitive information visible on your display. Secure windows may appear blank. Stop sharing when the task is complete.
               </Text>
             </View>
+          </Card>
+
+          <Card className="gap-sp-3 p-sp-4">
+            <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">
+              Battery and data
+            </Text>
+            <View className="flex-row flex-wrap gap-sp-2">
+              <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
+                <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
+                  {runtimeConditions?.batteryPercent == null ? "Battery unavailable" : `Battery ${runtimeConditions.batteryPercent}%`}
+                </Text>
+              </View>
+              <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
+                <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
+                  {runtimeConditions?.charging ? "Charging" : "Not charging"}
+                </Text>
+              </View>
+              <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
+                <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
+                  {runtimeConditions?.powerSaveMode ? "Power saver on" : "Power saver off"}
+                </Text>
+              </View>
+              <View className="rounded-ui bg-secondary px-sp-3 py-sp-2 dark:bg-secondary-dark">
+                <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
+                  {runtimeConditions?.networkMetered ? "Metered connection" : `Network: ${runtimeConditions?.networkTransport ?? "checking"}`}
+                </Text>
+              </View>
+            </View>
+            <Text className="font-sans text-xs leading-5 text-muted-foreground dark:text-muted-foreground-dark">
+              The agent can use these device conditions to make more conservative choices about long-running work and mobile-data use.
+            </Text>
           </Card>
         </>
       )}

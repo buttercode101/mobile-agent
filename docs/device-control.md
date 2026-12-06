@@ -56,3 +56,12 @@ cd android
 Install the generated debug APK on a physical Android device. Verify the Accessibility toggle, system screen-sharing consent, active notification, single-frame capture, stop action, password redaction, stale-tree rejection, and recovery after the app or service is interrupted.
 
 A successful JavaScript/web build is not evidence that native MediaProjection or Accessibility behavior works on a physical device. Those checks must be completed on Android hardware before calling device control production-ready.
+
+
+## Distribution boundary
+
+The full AccessibilityService actor is included only in the direct APK distribution. Build it with the default `MOBILE_AGENT_DISTRIBUTION=direct` configuration.
+
+The Play-compatible build uses `MOBILE_AGENT_DISTRIBUTION=play`. Its Expo config plugin removes the AccessibilityService declaration from the merged Android manifest and uses the Play package identifier. It retains launcher-app discovery, app launching, power/network awareness and user-approved MediaProjection screenshots, but not arbitrary cross-app taps, typing, scrolling or global navigation.
+
+This is deliberate: Google Play's current Accessibility API policy prohibits using AccessibilityService for apps that autonomously initiate, plan and execute actions. A disclosure does not make that prohibited use eligible. See the [Google Play Accessibility API policy](https://support.google.com/googleplay/android-developer/answer/10964491) and the [Android AppFunctions overview](https://developer.android.com/ai/appfunctions) for the narrower platform integration direction.

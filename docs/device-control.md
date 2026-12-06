@@ -18,7 +18,7 @@ Neither permission is silently enabled. The app exposes both controls in Setting
 3. If an action fails, retrieve a fresh tree. A tree revision changes whenever Android reports a window/content/scroll event; stale node references are rejected.
 4. Inspect again after consequential actions and report only the outcome that was actually observed.
 
-The actor can list launcher-visible apps and open one by its exact package name without requesting broad package visibility. Node actions include click, focus, text entry, long-click and forward/backward scroll. Gesture support includes a bounded swipe. Global actions include back, home, recents, notifications and quick settings.
+The actor can report battery level, charging state, power-saver mode and metered network transport so it can avoid expensive background or cloud-heavy work when resources are constrained. It can list launcher-visible apps and open one by its exact package name without requesting broad package visibility. Node actions include click, focus, text entry, long-click and forward/backward scroll. Gesture support includes a bounded swipe. Global actions include back, home, recents, notifications and quick settings.
 
 ## Screen capture lifecycle
 

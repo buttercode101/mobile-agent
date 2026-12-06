@@ -24,8 +24,9 @@ class DeviceAutomationModule : Module() {
     }
 
     AsyncFunction("openAccessibilitySettings") {
-      val context = appContext.currentActivity ?: appContext.reactContext ?: return@AsyncFunction
+      val context = appContext.currentActivity ?: appContext.reactContext ?: return@AsyncFunction false
       context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
     }
 
     AsyncFunction("requestScreenCapture") { promise: Promise ->

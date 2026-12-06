@@ -42,6 +42,22 @@ jobs:
       - name: Verify downloadable model catalogs
         run: pnpm catalog:verify
 
+  website-validate:
+    name: Validate product website
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate landing page
+        run: node scripts/verify-website.mjs
+
   android-build:
     name: Android native compile
     runs-on: ubuntu-latest

@@ -30,6 +30,8 @@ export type DeviceScreenTree = {
 type NativeDeviceAutomation = {
   isServiceEnabled(): Promise<boolean>
   openAccessibilitySettings(): Promise<void>
+  listLaunchableApps(): Promise<Array<{ name: string; packageName: string }>>
+  launchApp(packageName: string): Promise<boolean>
   requestScreenCapture(): Promise<boolean>
   isScreenCaptureActive(): Promise<boolean>
   captureScreenFrame(timeoutMs: number): Promise<{ base64: string; width: number; height: number; mimeType: string }>
@@ -52,6 +54,14 @@ export async function isDeviceActorEnabled(): Promise<boolean> {
 
 export async function openDeviceActorSettings(): Promise<void> {
   if (Native) await Native.openAccessibilitySettings()
+}
+
+export async function getLaunchableDeviceApps() {
+  return Native ? Native.listLaunchableApps() : []
+}
+
+export async function launchDeviceApp(packageName: string): Promise<boolean> {
+  return Native ? Native.launchApp(packageName) : false
 }
 
 export async function requestDeviceScreenCapture(): Promise<boolean> {

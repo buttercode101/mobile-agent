@@ -6,6 +6,7 @@ import {
 } from "@/modules/tools/built-in/apps";
 import { createCreateFileTool } from "@/modules/tools/built-in/create-file";
 import { createDownloadFileTool } from "@/modules/tools/built-in/download-file";
+import { createDeviceControlTool } from "@/modules/tools/built-in/device-control";
 import { createEditTool } from "@/modules/tools/built-in/edit";
 import { createExportEditorPackageTool } from "@/modules/tools/built-in/export-editor-package";
 import { createFetchPageTool } from "@/modules/tools/built-in/fetch-page";
@@ -56,6 +57,7 @@ export function createWorkspaceTools(
       createFile: createCreateFileTool(params),
       deleteApp: createDeleteAppTool(params),
       downloadFile: createDownloadFileTool({ ...params, session: params.session }),
+      device: createDeviceControlTool(),
       edit: createEditTool(params),
       exportEditorPackage: createExportEditorPackageTool(params),
       fetchPage: createFetchPageTool(params),

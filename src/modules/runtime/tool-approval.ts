@@ -52,10 +52,12 @@ export function wrapToolsWithApproval<T extends ToolSet>(
             const inputSummary =
               input.getRequestSummary?.(toolName, toolInput) ??
               summarizeValue(toolInput);
+            const requiresApprovalEveryTime = requiresPerCallApproval(toolName);
             const needsApproval =
-              input.shouldRequireApproval?.(toolName, toolInput) ?? true;
+              requiresApprovalEveryTime ||
+              (input.shouldRequireApproval?.(toolName, toolInput) ?? true);
 
-            if (input.mode === "ask" && needsApproval) {
+            if ((input.mode === "ask" || requiresApprovalEveryTime) && needsApproval) {
               const decision = await input.requestApproval({
                 id: createApprovalId(toolName),
                 inputSummary,

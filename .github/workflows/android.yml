@@ -1,9 +1,7 @@
 name: Android APK Release
 
 on:
-  push:
-    branches:
-      - main
+  # EAS release builds are manual until an EXPO_TOKEN is configured.
   workflow_dispatch:
 
 permissions:

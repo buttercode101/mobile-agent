@@ -1,0 +1,73 @@
+import { requireNativeModule } from 'expo'
+import { Platform } from 'react-native'
+
+export type DeviceNode = {
+  id: string
+  text?: string | null
+  description?: string | null
+  viewId?: string | null
+  className?: string | null
+  clickable: boolean
+  editable: boolean
+  scrollable: boolean
+  enabled: boolean
+  focused: boolean
+  bounds: { left: number; top: number; right: number; bottom: number }
+}
+
+export type DeviceScreenTree = {
+  available: boolean
+  packageName?: string | null
+  className?: string | null
+  windowId?: number
+  nodes: DeviceNode[]
+}
+
+type NativeDeviceAutomation = {
+  isServiceEnabled(): Promise<boolean>
+  openAccessibilitySettings(): Promise<void>
+  getScreenTree(): Promise<DeviceScreenTree>
+  performNodeAction(path: string, action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick', value?: string | null): Promise<boolean>
+  performGesture(x: number, y: number, endX: number, endY: number, durationMs: number): Promise<boolean>
+  performGlobalAction(action: 'back' | 'home' | 'recents' | 'notifications' | 'quickSettings'): Promise<boolean>
+}
+
+const Native = Platform.OS === 'android'
+  ? requireNativeModule<NativeDeviceAutomation>('DeviceAutomation')
+  : null
+
+export const isDeviceAutomationAvailable = Platform.OS === 'android'
+
+export async function isDeviceActorEnabled(): Promise<boolean> {
+  return Native ? Native.isServiceEnabled() : false
+}
+
+export async function openDeviceActorSettings(): Promise<void> {
+  if (Native) await Native.openAccessibilitySettings()
+}
+
+export async function getDeviceScreenTree(): Promise<DeviceScreenTree> {
+  return Native
+    ? Native.getScreenTree()
+    : { available: false, nodes: [] }
+}
+
+export async function performDeviceNodeAction(
+  path: string,
+  action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick',
+  value?: string | null,
+): Promise<boolean> {
+  return Native ? Native.performNodeAction(path, action, value ?? null) : false
+}
+
+export async function performDeviceGesture(
+  x: number, y: number, endX: number, endY: number, durationMs = 350,
+): Promise<boolean> {
+  return Native ? Native.performGesture(x, y, endX, endY, durationMs) : false
+}
+
+export async function performDeviceGlobalAction(
+  action: 'back' | 'home' | 'recents' | 'notifications' | 'quickSettings',
+): Promise<boolean> {
+  return Native ? Native.performGlobalAction(action) : false
+}

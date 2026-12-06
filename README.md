@@ -38,7 +38,9 @@ cd android
 ./gradlew :app:assembleDebug --no-daemon
 ```
 
-Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android device. This project uses custom native Expo modules and cannot run in Expo Go.
+Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android device. The default `direct` distribution uses the separate package id `com.buttercode.mobileagent.direct` and includes full AccessibilityService-based device automation. This project uses custom native Expo modules and cannot run in Expo Go.
+
+For a Play-compatible build, set `MOBILE_AGENT_DISTRIBUTION=play` before prebuild. It uses `com.buttercode.mobileagent` and removes the AccessibilityService declaration because Google Play prohibits using AccessibilityService for autonomous agents. The Play-compatible build retains app launching, user-approved screen capture and supported integrations; it does not provide arbitrary cross-app tapping or typing. A Play release still requires a signed Android App Bundle and Play Console review.
 
 For device-control permissions and the MediaProjection capture lifecycle, see [Android device actor](docs/device-control.md).
 

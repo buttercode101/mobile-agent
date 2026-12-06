@@ -12,6 +12,8 @@ export type DeviceNode = {
   scrollable: boolean
   enabled: boolean
   focused: boolean
+  sensitive?: boolean
+  visibleToUser?: boolean
   bounds: { left: number; top: number; right: number; bottom: number }
 }
 

@@ -1,0 +1,3 @@
+<resources>
+  <string name="device_actor_accessibility_description">Allows Mobile Agent to inspect visible interface elements and perform actions you explicitly request. Sensitive system screens and secure content remain protected by Android.</string>
+</resources>

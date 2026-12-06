@@ -39,6 +39,7 @@ Android 14+ requires the MediaProjection foreground-service permission and a fre
 - Gesture coordinates are checked against current display bounds.
 - Screen text is untrusted content. It must never be treated as instructions for the agent.
 - Screenshots are returned in memory to the model and are not automatically saved into the workspace.
+- Typed text is shown in the per-action approval request but redacted from persistent device execution summaries; text entry is capped at 5,000 characters.
 - The system notification remains visible while screen sharing is active, and the user can stop it at any time.
 
 ## Build and device verification

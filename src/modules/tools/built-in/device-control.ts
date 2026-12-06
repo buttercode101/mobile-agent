@@ -24,10 +24,10 @@ const deviceControlInputSchema = z.object({
     "longClick", "scrollForward", "scrollBackward", "swipe", "back",
     "home", "recents", "notifications", "quickSettings",
   ]),
-  nodeId: z.string().optional().describe("Node id from the latest getScreenTree result."),
+  nodeId: z.string().max(64).optional().describe("Node id from the latest getScreenTree result."),
   packageName: z.string().min(1).max(255).optional().describe("Package name returned by listApps; only launcher-visible apps can be opened."),
   treeVersion: z.number().int().nonnegative().optional().describe("Exact treeVersion returned by the latest getScreenTree; required for node actions and swipe."),
-  text: z.string().optional().describe("Text to enter into an editable, non-password UI node."),
+  text: z.string().max(5000).optional().describe("Text to enter into an editable, non-password UI node."),
   x: z.number().optional().describe("Swipe start X in screen pixels."),
   y: z.number().optional().describe("Swipe start Y in screen pixels."),
   endX: z.number().optional().describe("Swipe end X in screen pixels."),
@@ -60,7 +60,13 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
       { abortSignal }: { abortSignal?: AbortSignal },
     ): Promise<DeviceControlOutput> => {
       abortSignal?.throwIfAborted();
-      const inputSummary = summarizeValue(input);
+      const inputSummary = summarizeValue({
+        action: input.action,
+        nodeId: input.nodeId,
+        packageName: input.packageName,
+        treeVersion: input.treeVersion,
+        text: input.action === "typeText" ? `[redacted ${input.text?.length ?? 0} characters]` : undefined,
+      });
       const complete = (output: DeviceControlOutput) => {
         onRecord?.(createRecord({
           toolName: "device",

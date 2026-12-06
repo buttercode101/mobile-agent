@@ -12,7 +12,7 @@ assert.match(html, /<title>[^<]+<\/title>/, "Page title is required");
 assert.match(html, /name="description"/, "SEO description is required");
 assert.match(html, /name="viewport"/, "Responsive viewport is required");
 assert.match(html, /rel="canonical"/, "Canonical URL is required");
-assert.match(html, /https:\/\/mobile-agent-site-butters-projects-ad226a08\.vercel\.app/, "Canonical and social URLs must use the verified project domain");
+assert.match(html, /https:\/\/mobile-agent-site\.vercel\.app/, "Canonical and social URLs must use the verified project domain");
 assert.match(html, /property="og:image"/, "Social preview image is required");
 assert.ok(!html.includes("https://github.com/buttercode101/mobile-agent/releases"), "Do not link to an empty releases page");
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1, "Exactly one primary heading is required");

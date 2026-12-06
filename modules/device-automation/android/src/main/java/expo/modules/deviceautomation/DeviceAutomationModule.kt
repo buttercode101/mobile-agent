@@ -76,6 +76,34 @@ class DeviceAutomationModule : Module() {
       true
     }
 
+    AsyncFunction("listLaunchableApps") {
+      val context = appContext.reactContext ?: return@AsyncFunction emptyList<Map<String, String>>()
+      val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      context.packageManager.queryIntentActivities(launcherIntent, 0)
+        .map { info ->
+          mapOf(
+            "packageName" to info.activityInfo.packageName,
+            "name" to info.loadLabel(context.packageManager).toString(),
+          )
+        }
+        .distinctBy { it["packageName"] }
+        .sortedBy { it["name"]?.lowercase() }
+    }
+
+    AsyncFunction("launchApp") { packageName: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      if (packageName.isBlank() || packageName.length > 255) return@AsyncFunction false
+      val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      val isLaunchable = context.packageManager.queryIntentActivities(launcherIntent, 0)
+        .any { it.activityInfo.packageName == packageName }
+      if (!isLaunchable) return@AsyncFunction false
+      val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+        ?: return@AsyncFunction false
+      launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(launchIntent)
+      true
+    }
+
     AsyncFunction("getScreenTree") {
       DeviceActorAccessibilityService.current()?.snapshot()
         ?: mapOf("available" to false, "nodes" to emptyList<Any>())

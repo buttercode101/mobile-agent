@@ -36,13 +36,16 @@ class DeviceActorAccessibilityService : AccessibilityService() {
   }
 
   private fun collect(node: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int, path: String) {
-    if (depth > 18 || out.size >= 500) return
+    if (depth > 18 || out.size >= 300) return
     val rect = android.graphics.Rect()
     node.getBoundsInScreen(rect)
+    val sensitive = node.isPassword
     out.add(mapOf(
       "id" to path,
-      "text" to node.text?.toString(),
-      "description" to node.contentDescription?.toString(),
+      "text" to if (sensitive) null else node.text?.toString()?.take(500),
+      "description" to if (sensitive) null else node.contentDescription?.toString()?.take(300),
+      "sensitive" to sensitive,
+      "visibleToUser" to node.isVisibleToUser,
       "viewId" to node.viewIdResourceName,
       "className" to node.className?.toString(),
       "clickable" to node.isClickable,

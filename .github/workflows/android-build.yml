@@ -1,0 +1,89 @@
+name: Android distribution builds
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-distribution-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-build:
+    name: Android ${{ matrix.distribution }} build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [direct, play]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools,platforms;android-36,build-tools;36.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate clean Android project
+        env:
+          MOBILE_AGENT_DISTRIBUTION: ${{ matrix.distribution }}
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+
+      - name: Verify merged accessibility-service boundary
+        working-directory: android
+        shell: bash
+        run: |
+          ./gradlew :app:processDebugMainManifest --no-daemon --stacktrace
+          MANIFEST="$(find app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -print -quit)"
+          test -n "$MANIFEST"
+          if [ "${{ matrix.distribution }}" = "play" ]; then
+            if grep -q "DeviceActorAccessibilityService" "$MANIFEST"; then
+              echo "AccessibilityService leaked into the Play-compatible manifest."
+              exit 1
+            fi
+          else
+            grep -q "DeviceActorAccessibilityService" "$MANIFEST"
+          fi
+
+      - name: Compile Android debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-agent-${{ matrix.distribution }}-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

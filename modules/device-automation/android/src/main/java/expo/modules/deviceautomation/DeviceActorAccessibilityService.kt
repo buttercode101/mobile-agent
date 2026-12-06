@@ -26,9 +26,9 @@ class DeviceActorAccessibilityService : AccessibilityService() {
   }
 
   fun snapshot(): Map<String, Any?> {
+    val revision = treeRevision.get()
     val root = rootInActiveWindow ?: return mapOf("available" to false, "nodes" to emptyList<Any>())
     try {
-      val revision = treeRevision.get()
       val nodes = mutableListOf<Map<String, Any?>>()
       collect(root, nodes, 0, "0")
       if (revision != treeRevision.get()) return mapOf("available" to false, "stale" to true, "nodes" to emptyList<Any>())

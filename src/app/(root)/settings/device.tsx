@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { ChevronLeft, Shield, Smartphone } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Alert, Platform, Text, View } from "react-native";
 
 import { Container } from "@/components/shared/container";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,20 @@ export default function DeviceControlSettingsScreen() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const confirmAccessibility = () => {
+    Alert.alert(
+      "Enable device control?",
+      "Mobile Agent's AccessibilityService can read visible screen text and UI labels, tap, type, scroll and navigate across apps when you ask it to. It may encounter private content. Password and Android-marked sensitive fields are redacted, secure screens may be unavailable, and every device action requires a separate approval. This permission is optional and can be revoked in Android Settings at any time.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue to Android settings",
+          onPress: () => void run("accessibility", openDeviceActorSettings),
+        },
+      ],
+    );
   };
 
   return (
@@ -132,7 +146,7 @@ export default function DeviceControlSettingsScreen() {
                 className="w-full"
                 disabled={busy !== null}
                 loading={busy === "accessibility"}
-                onPress={() => run("accessibility", openDeviceActorSettings)}
+                onPress={confirmAccessibility}
                 variant={accessibilityEnabled ? "outline" : "default"}
               >
                 {accessibilityEnabled ? "Review Android permission" : "Open Accessibility settings"}

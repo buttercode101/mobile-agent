@@ -28,14 +28,14 @@ class DeviceAutomationModule : Module() {
         ?: mapOf("available" to false, "nodes" to emptyList<Any>())
     }
 
-    AsyncFunction("performNodeAction") { nodePath: String, action: String, value: String? ->
+    AsyncFunction("performNodeAction") { nodePath: String, treeVersion: Double, action: String, value: String? ->
       val allowed = setOf("click", "focus", "setText", "scrollForward", "scrollBackward", "longClick")
       if (action !in allowed) return@AsyncFunction false
-      DeviceActorAccessibilityService.current()?.performNodeAction(nodePath, action, value) ?: false
+      DeviceActorAccessibilityService.current()?.performNodeAction(nodePath, treeVersion.toLong(), action, value) ?: false
     }
 
-    AsyncFunction("performGesture") { x: Double, y: Double, endX: Double, endY: Double, durationMs: Double ->
-      DeviceActorAccessibilityService.current()?.gesture(x.toFloat(), y.toFloat(), endX.toFloat(), endY.toFloat(), durationMs.toLong()) ?: false
+    AsyncFunction("performGesture") { x: Double, y: Double, endX: Double, endY: Double, durationMs: Double, treeVersion: Double ->
+      DeviceActorAccessibilityService.current()?.gesture(x.toFloat(), y.toFloat(), endX.toFloat(), endY.toFloat(), durationMs.toLong(), treeVersion.toLong()) ?: false
     }
 
     AsyncFunction("performGlobalAction") { action: String ->

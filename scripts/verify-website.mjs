@@ -13,6 +13,7 @@ assert.match(html, /name="description"/, "SEO description is required");
 assert.match(html, /name="viewport"/, "Responsive viewport is required");
 assert.match(html, /rel="canonical"/, "Canonical URL is required");
 assert.match(html, /property="og:image"/, "Social preview image is required");
+assert.doesNotMatch(html, /buttercode101\\/mobile-agent\\/releases/, "Do not link to an empty releases page");
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1, "Exactly one primary heading is required");
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);

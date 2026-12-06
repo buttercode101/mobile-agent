@@ -145,7 +145,7 @@ export default function DeviceControlSettingsScreen() {
             <Separator />
             <View className="gap-sp-3 p-sp-4">
               <Button
-                block
+                className="w-full"
                 disabled={busy !== null}
                 loading={busy === "capture"}
                 onPress={() => run("capture", screenCaptureActive ? stopDeviceScreenCapture : requestDeviceScreenCapture)}

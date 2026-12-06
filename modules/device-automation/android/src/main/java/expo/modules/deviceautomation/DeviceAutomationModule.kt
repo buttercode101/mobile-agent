@@ -1,6 +1,11 @@
 package expo.modules.deviceautomation
 
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.PowerManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.media.projection.MediaProjectionManager
 import androidx.core.content.ContextCompat
@@ -75,6 +80,41 @@ class DeviceAutomationModule : Module() {
       val context = appContext.reactContext ?: return@AsyncFunction false
       context.stopService(Intent(context, DeviceScreenCaptureService::class.java))
       true
+    }
+
+    AsyncFunction("getRuntimeConditions") {
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf<String, Any?>()
+      val battery = context.getSystemService(BatteryManager::class.java)
+      val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+      val propertyLevel = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+      val stickyLevel = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+      val stickyScale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+      val batteryPercent = if (propertyLevel in 0..100) propertyLevel
+        else if (stickyLevel >= 0 && stickyScale > 0) ((stickyLevel * 100f) / stickyScale).toInt()
+        else null
+      val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+      val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+      val charging = plugged != 0 || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+      val powerManager = context.getSystemService(PowerManager::class.java)
+      val connectivity = context.getSystemService(ConnectivityManager::class.java)
+      val network = connectivity.activeNetwork
+      val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
+      val transport = when {
+        capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "wifi"
+        capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "cellular"
+        capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "ethernet"
+        capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) == true -> "bluetooth"
+        network == null -> "offline"
+        else -> "other"
+      }
+      mapOf(
+        "batteryPercent" to batteryPercent,
+        "charging" to charging,
+        "powerSaveMode" to powerManager.isPowerSaveMode,
+        "networkMetered" to connectivity.isActiveNetworkMetered,
+        "networkTransport" to transport,
+        "screenCaptureActive" to DeviceScreenCaptureService.active,
+      )
     }
 
     AsyncFunction("listLaunchableApps") {

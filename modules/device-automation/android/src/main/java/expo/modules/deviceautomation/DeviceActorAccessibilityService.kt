@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.os.Bundle
+import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.concurrent.atomic.AtomicLong
@@ -46,7 +47,8 @@ class DeviceActorAccessibilityService : AccessibilityService() {
   }
 
   private fun collect(node: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int, path: String) {
-    if (depth > 18 || out.size >= 300) return
+    if (depth > 18 || out.size >= 300 || !node.isVisibleToUser) return
+    val sensitive = node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive)
     val rect = android.graphics.Rect()
     node.getBoundsInScreen(rect)
     val sensitive = node.isPassword
@@ -89,7 +91,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
         node = child
       }
       if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
-      if (action == "setText" && node.isPassword) return false
+      if (action == "setText" && (!node.isEditable || node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive))) return false
       return when (action) {
         "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)

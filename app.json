@@ -10,12 +10,9 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "updates": {
-      "url": "https://u.expo.dev/7944daea-4e83-4c42-8bb5-604ac6ec6ea8"
-    },
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.tecnicalbot.mobileagent",
+      "bundleIdentifier": "com.buttercode.mobileagent",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -26,7 +23,7 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.REQUEST_INSTALL_PACKAGES",
@@ -40,7 +37,9 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM",
-        "android.permission.RECEIVE_BOOT_COMPLETED"
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "android.permission.ACCESS_NETWORK_STATE"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -49,7 +48,7 @@
         "monochromeImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.tecnicalbot.mobileagent"
+      "package": "com.buttercode.mobileagent"
     },
     "web": {
       "output": "server",
@@ -135,18 +134,15 @@
       "expo-sharing",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-video"
+      "expo-video",
+      "./plugins/with-device-automation-distribution.js"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "7944daea-4e83-4c42-8bb5-604ac6ec6ea8"
-      }
-    },
-    "owner": "tecnicalbot"
+      "router": {}
+    }
   }
 }

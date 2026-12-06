@@ -221,6 +221,12 @@ export default function SettingsScreen() {
         />
         <Separator />
         <SettingsLinkRow
+          label="Device control"
+          onPress={() => router.push("/settings/device" as never)}
+          value={Platform.OS === "android" ? "Android" : "Android only"}
+        />
+        <Separator />
+        <SettingsLinkRow
           label="MCP servers"
           onPress={() => {
             router.push("/settings/mcp/connected" as never);

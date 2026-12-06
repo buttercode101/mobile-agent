@@ -67,6 +67,7 @@ import {
   partitionSelectedFiles,
 } from "@/modules/runtime/message-conversion";
 import { modelRuntime } from "@/modules/runtime/model-runtime";
+import { requiresPerCallApproval } from "@/modules/runtime/tool-approval";
 import { createExecutionTimelineEvent } from "@/modules/runtime/run-artifacts";
 import {
     buildRunStatusByConversation,
@@ -1264,7 +1265,11 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
         run: AgentRun,
         request: PendingToolApprovalRequest,
         ) => {
+        // Android device actions always require a fresh, per-call user decision.
+        // They cannot inherit an "auto" conversation mode or a remembered tool approval.
+        const requiresExplicitDeviceApproval = requiresPerCallApproval(request.toolName);
         if (
+            !requiresExplicitDeviceApproval &&
             (snapshotRef.current.conversationApprovalModes?.[run.conversationId] ??
                 "ask") !== "ask"
         ) {
@@ -1272,6 +1277,7 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
         }
 
         if (
+            !requiresExplicitDeviceApproval &&
             snapshotRef.current.conversationApprovedTools?.[
                 run.conversationId
             ]?.includes(request.toolName)

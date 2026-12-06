@@ -9,6 +9,11 @@ import type {
 
 type ToolApprovalDecision = "approve" | "deny" | "abort";
 
+/** Device control always asks for a fresh decision, even in auto mode. */
+export function requiresPerCallApproval(toolName: string): boolean {
+  return toolName === "device";
+}
+
 let approvalSequence = 0;
 
 function createApprovalId(toolName: string) {
@@ -47,10 +52,12 @@ export function wrapToolsWithApproval<T extends ToolSet>(
             const inputSummary =
               input.getRequestSummary?.(toolName, toolInput) ??
               summarizeValue(toolInput);
+            const requiresApprovalEveryTime = requiresPerCallApproval(toolName);
             const needsApproval =
-              input.shouldRequireApproval?.(toolName, toolInput) ?? true;
+              requiresApprovalEveryTime ||
+              (input.shouldRequireApproval?.(toolName, toolInput) ?? true);
 
-            if (input.mode === "ask" && needsApproval) {
+            if ((input.mode === "ask" || requiresApprovalEveryTime) && needsApproval) {
               const decision = await input.requestApproval({
                 id: createApprovalId(toolName),
                 inputSummary,

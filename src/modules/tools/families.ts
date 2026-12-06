@@ -161,6 +161,7 @@ export const ESSENTIAL_TOOL_NAMES: string[] = [
   "read",
   "viewFile",
   "write",
+  "device",
 ];
 
 export function pickEssentialTools<T extends Record<string, unknown>>(

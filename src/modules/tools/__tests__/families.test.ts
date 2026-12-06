@@ -29,6 +29,7 @@ describe("tool families", () => {
     expect(toolFamilyForName("analyzeAudio")).toBe("media");
     expect(toolFamilyForName("splitPdf")).toBe("documents");
     expect(toolFamilyForName("read")).toBe("core");
+    expect(toolFamilyForName("device")).toBe("core");
     expect(toolFamilyForName("someMcpTool")).toBe("core");
   });
 
@@ -58,7 +59,7 @@ describe("tool families", () => {
     );
   });
 
-  it("picks only the essential file tools for tiny windows", () => {
+  it("keeps essential workspace and device-control tools in tiny windows", () => {
     const tools = Object.fromEntries(
       [
         "read",
@@ -70,10 +71,12 @@ describe("tool families", () => {
         "viewFile",
         "fetchPage",
         "todos",
+        "device",
       ].map((name) => [name, { name }]),
     );
 
     expect(Object.keys(pickEssentialTools(tools)).sort()).toEqual([
+      "device",
       "edit",
       "glob",
       "grep",

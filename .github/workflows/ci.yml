@@ -43,6 +43,9 @@ jobs:
       - name: Type-check application
         run: pnpm exec tsc --noEmit
 
+      - name: Verify distribution configuration
+        run: node scripts/verify-distribution-config.mjs
+
       - name: Run unit tests
         run: pnpm test
 

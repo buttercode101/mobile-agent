@@ -109,7 +109,7 @@ class DeviceScreenCaptureService : Service() {
         imageReader?.surface,
         null,
         imageHandler,
-      )
+      ) ?: throw IllegalStateException("Android did not create a screen capture display.")
       active = true
     } catch (error: Exception) {
       active = false

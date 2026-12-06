@@ -59,7 +59,7 @@ jobs:
           node-version: 22
 
       - name: Validate landing page
-        run: node scripts/verify-website.mjs
+        run: node website/verify.mjs
 
   android-build:
     name: Android native compile

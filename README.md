@@ -88,7 +88,7 @@ This project is licensed under the MIT License.
 
 This repository is the Buttercode development fork of Mobile Agent. See [UPSTREAM.md](UPSTREAM.md) for attribution and a clear distinction between upstream functionality and Buttercode-specific work. The fork retains the upstream local-first foundation and adds an independently branded product website and Android device-actor work.
 
-- Product site: https://mobile-agent-site-butters-projects-ad226a08.vercel.app
+- Product site: https://mobile-agent-site.vercel.app
 - Device actor design and permission model: [docs/device-control.md](docs/device-control.md)
 - Development branch: `buttercode/full-product`
 

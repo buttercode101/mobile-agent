@@ -76,6 +76,7 @@ describe("tool families", () => {
     );
 
     expect(Object.keys(pickEssentialTools(tools)).sort()).toEqual([
+      "device",
       "edit",
       "glob",
       "grep",
@@ -83,7 +84,6 @@ describe("tool families", () => {
       "read",
       "viewFile",
       "write",
-      "device",
     ]);
   });
 

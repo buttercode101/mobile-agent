@@ -29,16 +29,16 @@ export default function DeviceControlSettingsScreen() {
 
   const refresh = useCallback(async () => {
     if (Platform.OS !== "android") return;
-    const [included, accessibility, capture, conditions] = await Promise.all([
+    const [included, accessibility, capture, conditions] = await Promise.allSettled([
       isAccessibilityAutomationIncluded(),
       isDeviceActorEnabled(),
       isDeviceScreenCaptureActive(),
       getDeviceRuntimeConditions(),
     ]);
-    setAccessibilityIncluded(included);
-    setAccessibilityEnabled(accessibility);
-    setScreenCaptureActive(capture);
-    setRuntimeConditions(conditions);
+    setAccessibilityIncluded(included.status === "fulfilled" && included.value);
+    setAccessibilityEnabled(accessibility.status === "fulfilled" && accessibility.value);
+    setScreenCaptureActive(capture.status === "fulfilled" && capture.value);
+    setRuntimeConditions(conditions.status === "fulfilled" ? conditions.value : null);
   }, []);
 
   useFocusEffect(

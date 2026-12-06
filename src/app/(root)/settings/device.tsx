@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Check, ChevronLeft, Shield, Smartphone } from "lucide-react-native";
+import { ChevronLeft, Shield, Smartphone } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 
 import { Container } from "@/components/shared/container";
 import { Button } from "@/components/ui/button";
@@ -111,7 +111,7 @@ export default function DeviceControlSettingsScreen() {
             <Separator />
             <View className="p-sp-4">
               <Button
-                block
+                className="w-full"
                 disabled={busy !== null}
                 loading={busy === "accessibility"}
                 onPress={() => run("accessibility", openDeviceActorSettings)}

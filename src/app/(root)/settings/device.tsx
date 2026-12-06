@@ -96,7 +96,11 @@ export default function DeviceControlSettingsScreen() {
       </View>
 
       <Text className="font-sans text-sm leading-6 text-muted-foreground dark:text-muted-foreground-dark">
-        Let the agent inspect and interact with Android apps only when you enable the relevant system permission. You can revoke access at any time in Android Settings or from the screen-sharing notification.
+        {Platform.OS !== "android"
+          ? "Device-control capabilities are available in Android builds."
+          : accessibilityIncluded
+            ? "Let the agent inspect and interact with Android apps only after you explicitly enable the system permission. You can revoke access at any time in Android Settings."
+            : "This build supports app launching and user-approved screen capture. Full cross-app UI automation is available only in the direct APK distribution."}
       </Text>
 
       {Platform.OS !== "android" ? (

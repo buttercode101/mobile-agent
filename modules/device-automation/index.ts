@@ -19,6 +19,8 @@ export type DeviceNode = {
 
 export type DeviceScreenTree = {
   available: boolean
+  treeVersion?: number
+  stale?: boolean
   packageName?: string | null
   className?: string | null
   windowId?: number
@@ -29,8 +31,8 @@ type NativeDeviceAutomation = {
   isServiceEnabled(): Promise<boolean>
   openAccessibilitySettings(): Promise<void>
   getScreenTree(): Promise<DeviceScreenTree>
-  performNodeAction(path: string, action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick', value?: string | null): Promise<boolean>
-  performGesture(x: number, y: number, endX: number, endY: number, durationMs: number): Promise<boolean>
+  performNodeAction(path: string, treeVersion: number, action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick', value?: string | null): Promise<boolean>
+  performGesture(x: number, y: number, endX: number, endY: number, durationMs: number, treeVersion: number): Promise<boolean>
   performGlobalAction(action: 'back' | 'home' | 'recents' | 'notifications' | 'quickSettings'): Promise<boolean>
 }
 
@@ -56,16 +58,17 @@ export async function getDeviceScreenTree(): Promise<DeviceScreenTree> {
 
 export async function performDeviceNodeAction(
   path: string,
+  treeVersion: number,
   action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick',
   value?: string | null,
 ): Promise<boolean> {
-  return Native ? Native.performNodeAction(path, action, value ?? null) : false
+  return Native ? Native.performNodeAction(path, treeVersion, action, value ?? null) : false
 }
 
 export async function performDeviceGesture(
-  x: number, y: number, endX: number, endY: number, durationMs = 350,
+  x: number, y: number, endX: number, endY: number, durationMs: number, treeVersion: number,
 ): Promise<boolean> {
-  return Native ? Native.performGesture(x, y, endX, endY, durationMs) : false
+  return Native ? Native.performGesture(x, y, endX, endY, durationMs, treeVersion) : false
 }
 
 export async function performDeviceGlobalAction(

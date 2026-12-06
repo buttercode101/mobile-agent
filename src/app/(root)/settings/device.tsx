@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/hooks/use-theme";
 import {
   getDeviceRuntimeConditions,
+  isAccessibilityAutomationIncluded,
   isDeviceActorEnabled,
   isDeviceScreenCaptureActive,
   openDeviceActorSettings,
@@ -21,17 +22,20 @@ export default function DeviceControlSettingsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
+  const [accessibilityIncluded, setAccessibilityIncluded] = useState(false);
   const [screenCaptureActive, setScreenCaptureActive] = useState(false);
   const [runtimeConditions, setRuntimeConditions] = useState<Awaited<ReturnType<typeof getDeviceRuntimeConditions>> | null>(null);
   const [busy, setBusy] = useState<"accessibility" | "capture" | null>(null);
 
   const refresh = useCallback(async () => {
     if (Platform.OS !== "android") return;
-    const [accessibility, capture, conditions] = await Promise.all([
+    const [included, accessibility, capture, conditions] = await Promise.all([
+      isAccessibilityAutomationIncluded(),
       isDeviceActorEnabled(),
       isDeviceScreenCaptureActive(),
       getDeviceRuntimeConditions(),
     ]);
+    setAccessibilityIncluded(included);
     setAccessibilityEnabled(accessibility);
     setScreenCaptureActive(capture);
     setRuntimeConditions(conditions);
@@ -92,6 +96,16 @@ export default function DeviceControlSettingsScreen() {
         </Card>
       ) : (
         <>
+          {!accessibilityIncluded ? (
+            <Card className="gap-sp-2 p-sp-4">
+              <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">
+                Accessibility automation not included
+              </Text>
+              <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
+                This distribution omits cross-app AccessibilityService automation. The direct APK build contains the full device actor. This build still supports app launching, user-approved screen capture and available integrations.
+              </Text>
+            </Card>
+          ) : (
           <Card className="overflow-hidden">
             <View className="flex-row items-start gap-sp-3 p-sp-4">
               <View className="h-10 w-10 items-center justify-center rounded-ui bg-secondary dark:bg-secondary-dark">
@@ -125,6 +139,7 @@ export default function DeviceControlSettingsScreen() {
               </Button>
             </View>
           </Card>
+          )}
 
           <Card className="overflow-hidden">
             <View className="flex-row items-start gap-sp-3 p-sp-4">

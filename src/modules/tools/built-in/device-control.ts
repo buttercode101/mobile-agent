@@ -4,6 +4,7 @@ import {
   captureDeviceScreenFrame,
   getDeviceRuntimeConditions,
   getDeviceScreenTree,
+  isAccessibilityAutomationIncluded,
   getLaunchableDeviceApps,
   isDeviceActorEnabled,
   isDeviceScreenCaptureActive,
@@ -98,6 +99,9 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
           return complete({ action: input.action, success, text: success ? `Opened Android app ${input.packageName}. Inspect the screen before interacting.` : `Could not launch ${input.packageName}. Refresh listApps and try again.` });
         }
         if (input.action === "openAccessibilitySettings") {
+          if (!(await isAccessibilityAutomationIncluded())) {
+            return complete({ action: input.action, success: false, permissionRequired: true, text: "Accessibility automation is not included in this distribution. Use the direct APK build for full cross-app UI control." });
+          }
           const opened = await openDeviceActorSettings();
           return complete({ action: input.action, success: opened, text: opened ? "Android Accessibility settings opened. The user must enable Mobile Agent manually." : "Could not open Android Accessibility settings from the current app state." });
         }
@@ -138,6 +142,13 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
           });
         }
 
+        const accessibilityIncluded = await isAccessibilityAutomationIncluded();
+        if (!accessibilityIncluded) {
+          return complete({
+            action: input.action, success: false, permissionRequired: true,
+            text: "This distribution omits AccessibilityService automation. The direct APK build includes screen-tree inspection, taps, typing, scrolling and navigation. This build can still launch apps, inspect power/network conditions and capture user-approved screenshots.",
+          });
+        }
         const enabled = await isDeviceActorEnabled();
         if (!enabled) {
           return complete({

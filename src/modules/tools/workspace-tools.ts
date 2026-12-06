@@ -57,7 +57,7 @@ export function createWorkspaceTools(
       createFile: createCreateFileTool(params),
       deleteApp: createDeleteAppTool(params),
       downloadFile: createDownloadFileTool({ ...params, session: params.session }),
-      device: createDeviceControlTool(),
+      device: createDeviceControlTool(params),
       edit: createEditTool(params),
       exportEditorPackage: createExportEditorPackageTool(params),
       fetchPage: createFetchPageTool(params),

@@ -50,8 +50,12 @@ class DeviceAutomationModule : Module() {
           putExtra(DeviceScreenCaptureService.EXTRA_RESULT_CODE, payload.resultCode)
           putExtra(DeviceScreenCaptureService.EXTRA_RESULT_DATA, data)
         }
-        ContextCompat.startForegroundService(activity, serviceIntent)
-        promise?.resolve(true)
+        try {
+          ContextCompat.startForegroundService(activity, serviceIntent)
+          promise?.resolve(true)
+        } catch (_: Exception) {
+          promise?.resolve(false)
+        }
       } else {
         promise?.resolve(false)
       }

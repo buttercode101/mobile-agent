@@ -69,3 +69,17 @@ Contributions are welcome. Feel free to open an issue for bug reports, feature r
 ## License
 
 This project is licensed under the MIT License.
+
+---
+
+## Buttercode fork
+
+This repository is the Buttercode development fork of Mobile Agent. The fork retains the upstream local-first foundation and adds an independently branded product website and Android device-actor work.
+
+- Product site: https://mobile-agent-site.vercel.app
+- Device actor design and permission model: [docs/device-control.md](docs/device-control.md)
+- Development branch: `buttercode/full-product`
+
+The Android device actor uses user-enabled Accessibility access for semantic UI inspection and actions, plus a separate Android MediaProjection consent flow for one-shot visual screenshots. Device tool calls require per-action approval. See the device-control documentation for platform limitations and physical-device verification requirements.
+
+This fork is under active development. Native build and real-device checks are required before the device-control additions can be described as production-ready.

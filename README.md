@@ -99,7 +99,7 @@ This fork is under active development. Native build and real-device checks are r
 
 ## Continuous integration
 
-The fork CI checks distribution configuration, TypeScript, unit tests and model catalogs. The Android distribution workflow builds both variants from a clean Expo prebuild, verifies the merged manifest boundary, compiles the debug APKs and uploads separate 14-day artifacts:
+The fork CI checks distribution configuration, TypeScript, unit tests and model catalogs. The Android distribution workflow builds both variants from a clean Expo prebuild, verifies the merged manifest boundary, compiles the debug APKs and uploads separate 14-day artifacts. The CI runner installs explicit current Android SDK packages rather than the removed legacy `tools` package:
 
 - `mobile-agent-direct-debug-apk` — full UI automation for direct installation.
 - `mobile-agent-play-debug-apk` — Play-compatible build without the AccessibilityService declaration.

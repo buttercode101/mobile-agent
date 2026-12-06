@@ -135,7 +135,7 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-video",
-      "./plugins/with-device-automation-distribution"
+      "./plugins/with-device-automation-distribution.js"
     ],
     "experiments": {
       "typedRoutes": true,

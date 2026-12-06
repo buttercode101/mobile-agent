@@ -1264,7 +1264,11 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
         run: AgentRun,
         request: PendingToolApprovalRequest,
         ) => {
+        // Android device actions always require a fresh, per-call user decision.
+        // They cannot inherit an "auto" conversation mode or a remembered tool approval.
+        const requiresExplicitDeviceApproval = request.toolName === "device";
         if (
+            !requiresExplicitDeviceApproval &&
             (snapshotRef.current.conversationApprovalModes?.[run.conversationId] ??
                 "ask") !== "ask"
         ) {
@@ -1272,6 +1276,7 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
         }
 
         if (
+            !requiresExplicitDeviceApproval &&
             snapshotRef.current.conversationApprovedTools?.[
                 run.conversationId
             ]?.includes(request.toolName)

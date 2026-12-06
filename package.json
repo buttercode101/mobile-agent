@@ -167,7 +167,8 @@
           "share-target",
           "expo-ai-kit",
           "whisper.rn",
-          "react-native-tcp-socket"
+          "react-native-tcp-socket",
+          "device-automation"
         ],
         "listUnknownPackages": false
       }

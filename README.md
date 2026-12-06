@@ -95,3 +95,13 @@ This repository is the Buttercode development fork of Mobile Agent. See [UPSTREA
 The Android device actor uses user-enabled Accessibility access for semantic UI inspection and actions, plus a separate Android MediaProjection consent flow for one-shot visual screenshots. Device tool calls require per-action approval. See the device-control documentation for platform limitations and physical-device verification requirements.
 
 This fork is under active development. Native build and real-device checks are required before the device-control additions can be described as production-ready.
+
+
+## Continuous integration
+
+The fork CI checks distribution configuration, TypeScript, unit tests and model catalogs. The Android distribution workflow builds both variants from a clean Expo prebuild, verifies the merged manifest boundary, compiles the debug APKs and uploads separate 14-day artifacts:
+
+- `mobile-agent-direct-debug-apk` — full UI automation for direct installation.
+- `mobile-agent-play-debug-apk` — Play-compatible build without the AccessibilityService declaration.
+
+On a newly created GitHub fork, repository Actions may need to be enabled once in the **Actions** tab before workflows can run.

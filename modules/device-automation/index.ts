@@ -30,6 +30,7 @@ export type DeviceScreenTree = {
 type NativeDeviceAutomation = {
   isServiceEnabled(): Promise<boolean>
   openAccessibilitySettings(): Promise<boolean>
+  getRuntimeConditions(): Promise<{ batteryPercent: number | null; charging: boolean; powerSaveMode: boolean; networkMetered: boolean; networkTransport: string; screenCaptureActive: boolean }>
   listLaunchableApps(): Promise<Array<{ name: string; packageName: string }>>
   launchApp(packageName: string): Promise<boolean>
   requestScreenCapture(): Promise<boolean>
@@ -54,6 +55,12 @@ export async function isDeviceActorEnabled(): Promise<boolean> {
 
 export async function openDeviceActorSettings(): Promise<boolean> {
   return Native ? Native.openAccessibilitySettings() : false
+}
+
+export async function getDeviceRuntimeConditions() {
+  return Native
+    ? Native.getRuntimeConditions()
+    : { batteryPercent: null, charging: false, powerSaveMode: false, networkMetered: false, networkTransport: 'unknown', screenCaptureActive: false }
 }
 
 export async function getLaunchableDeviceApps() {

@@ -20,13 +20,13 @@ const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(ids.length, new Set(ids).size, "HTML ids must be unique");
 const idSet = new Set(ids);
 
-for (const match of html.matchAll(/\bhref="([^"]+)"/g)) {
-  const href = match[1];
-  if (href.startsWith("#") && href.length > 1) {
-    assert.ok(idSet.has(href.slice(1)), `Broken in-page link: ${href}`);
-  } else if (href.startsWith("/") && !href.startsWith("//")) {
-    const target = resolve(root, href.slice(1));
-    assert.ok(existsSync(target), `Missing local asset: ${href}`);
+for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+  const targetUrl = match[1];
+  if (targetUrl.startsWith("#") && targetUrl.length > 1) {
+    assert.ok(idSet.has(targetUrl.slice(1)), \`Broken in-page link: \${targetUrl}\`);
+  } else if (targetUrl.startsWith("/") && !targetUrl.startsWith("//")) {
+    const target = resolve(root, targetUrl.slice(1));
+    assert.ok(existsSync(target), \`Missing local asset: \${targetUrl}\`);
   }
 }
 

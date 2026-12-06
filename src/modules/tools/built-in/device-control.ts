@@ -87,8 +87,8 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
           return complete({ action: input.action, success, text: success ? `Opened Android app ${input.packageName}. Inspect the screen before interacting.` : `Could not launch ${input.packageName}. Refresh listApps and try again.` });
         }
         if (input.action === "openAccessibilitySettings") {
-          await openDeviceActorSettings();
-          return complete({ action: input.action, text: "Android Accessibility settings opened. The user must enable Mobile Agent manually." });
+          const opened = await openDeviceActorSettings();
+          return complete({ action: input.action, success: opened, text: opened ? "Android Accessibility settings opened. The user must enable Mobile Agent manually." : "Could not open Android Accessibility settings from the current app state." });
         }
         if (input.action === "requestScreenCapture") {
           const granted = await requestDeviceScreenCapture();

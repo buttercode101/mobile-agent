@@ -41,6 +41,9 @@ importers:
       '@ai-sdk/xai':
         specifier: ^4.0.16
         version: 4.0.16(zod@4.4.3)
+      '@expo/config-plugins':
+        specifier: ~57.0.10
+        version: 57.0.10(typescript@6.0.3)
       '@expo-google-fonts/geist':
         specifier: ^0.4.2
         version: 0.4.2

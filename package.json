@@ -12,6 +12,7 @@
     "@ai-sdk/xai": "^4.0.16",
     "@expo-google-fonts/geist": "^0.4.2",
     "@expo/dom-webview": "~57.0.1",
+    "@expo/config-plugins": "~57.0.10",
     "@expo/metro-runtime": "^57.0.16",
     "@expo/ui": "~57.0.22",
     "@modelcontextprotocol/sdk": "^1.32.2",

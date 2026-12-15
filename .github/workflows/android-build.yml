@@ -40,11 +40,9 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # Install SDK packages with explicit sdkmanager arguments below.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          # Install packages explicitly below; this action's packages input
-          # forwards the entire multiline value as one sdkmanager argument.
 
       - name: Install Android SDK packages
         shell: bash

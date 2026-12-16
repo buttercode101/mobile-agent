@@ -279,13 +279,15 @@ class DeviceScreenCaptureService : Service() {
       Thread.currentThread().interrupt()
       false
     }
-    synchronized(captureLock) {
+    return synchronized(captureLock) {
       captureRequested.set(false)
       frameRequest.set(null)
       frameWaiter.set(null)
-      if (!completed) frameResult.set(null)
+      if (completed) frameResult.getAndSet(null) else {
+        frameResult.set(null)
+        null
+      }
     }
-    return if (completed) frameResult.getAndSet(null) else null
   }
 
   override fun onDestroy() {

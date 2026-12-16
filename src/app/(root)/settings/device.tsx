@@ -70,7 +70,7 @@ export default function DeviceControlSettingsScreen() {
   const confirmAccessibility = () => {
     Alert.alert(
       "Enable device control?",
-      "Mobile Agent's AccessibilityService can read visible screen text and UI labels, tap, type, scroll and navigate across apps when you ask it to. It may encounter private content. Password and Android-marked sensitive fields are redacted, secure screens may be unavailable, and every device action requires a separate approval. This permission is optional and can be revoked in Android Settings at any time.",
+      "Mobile Agent's AccessibilityService can read visible screen text and UI labels, tap, type, scroll and navigate across apps when you ask it to. It may encounter private content. Password and Android-marked sensitive fields are removed from the accessibility tree and masked in screenshots. Other visible content may still be shared, secure screens may be unavailable, and every device action requires a separate approval. This permission is optional and can be revoked in Android Settings at any time.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -184,7 +184,7 @@ export default function DeviceControlSettingsScreen() {
               <View className="gap-sp-3 p-sp-4">
                 <Button
                   className="w-full"
-                  disabled={busy !== null || !accessibilityEnabled}
+                  disabled={busy !== null || (!accessibilityEnabled && !screenCaptureActive)}
                   loading={busy === "capture"}
                   onPress={() => run("capture", screenCaptureActive ? stopDeviceScreenCapture : requestDeviceScreenCapture)}
                   variant={screenCaptureActive ? "destructive" : "default"}

@@ -1,8 +1,6 @@
 import type { Repositories } from "@/core/db/repositories/types";
 import { fetchPluginFromUrl } from "./import";
 import { manifestToId, parsePluginManifest } from "./manifest";
-import { writePluginFile } from "./plugin-files";
-import { extractRequiredSecretKeys } from "./secret-keys";
 
 const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
@@ -34,25 +32,33 @@ function shouldCheck(lastCheck: string | null): boolean {
   return elapsed > UPDATE_CHECK_INTERVAL_MS;
 }
 
+/**
+ * Check remote plugin manifests without replacing executable code.
+ *
+ * Plugins run in the app's JavaScript runtime, not an isolated sandbox, so a
+ * background update must never silently replace code that the user approved.
+ * Applying an update requires an explicit re-import from the trusted source.
+ */
 export async function checkPluginUpdates(repositories: Repositories) {
   const plugins = await repositories.pluginRepository.listEnabled();
-
   const updatable = plugins.filter(
-    (p) => p.sourceUrl && shouldCheck(p.lastUpdateCheck),
+    (plugin) => plugin.sourceUrl && shouldCheck(plugin.lastUpdateCheck),
   );
 
   if (updatable.length === 0) return;
 
   await Promise.allSettled(
     updatable.map(async (plugin) => {
+      const checkedAt = new Date().toISOString();
+
       try {
         const source = await fetchPluginFromUrl(plugin.sourceUrl!);
         const result = parsePluginManifest(source);
 
         if (!result.ok) {
           await repositories.pluginRepository.update(plugin.id, {
-            lastError: `Update failed: ${result.error}`,
-            lastUpdateCheck: new Date().toISOString(),
+            lastError: `Update check failed: ${result.error}`,
+            lastUpdateCheck: checkedAt,
           });
           return;
         }
@@ -61,30 +67,28 @@ export async function checkPluginUpdates(repositories: Repositories) {
         if (remoteId !== plugin.id) {
           await repositories.pluginRepository.update(plugin.id, {
             lastError: "Update skipped: plugin ID mismatch",
-            lastUpdateCheck: new Date().toISOString(),
+            lastUpdateCheck: checkedAt,
           });
           return;
         }
 
-        if (!isNewerVersion(result.manifest.version, plugin.version)) {
+        if (isNewerVersion(result.manifest.version, plugin.version)) {
           await repositories.pluginRepository.update(plugin.id, {
-            lastUpdateCheck: new Date().toISOString(),
+            lastError: `Update available (v${result.manifest.version}). Automatic replacement is disabled for security. Review the source, then re-import it manually to install.`,
+            lastUpdateCheck: checkedAt,
           });
           return;
         }
 
-        await writePluginFile(plugin.id, source);
         await repositories.pluginRepository.update(plugin.id, {
-          version: result.manifest.version,
-          description: result.manifest.description ?? plugin.description,
-          author: result.manifest.author ?? plugin.author,
-          requiredSecrets: extractRequiredSecretKeys(source),
           lastError: null,
-          lastUpdateCheck: new Date().toISOString(),
+          lastUpdateCheck: checkedAt,
         });
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         await repositories.pluginRepository.update(plugin.id, {
-          lastUpdateCheck: new Date().toISOString(),
+          lastError: `Update check failed: ${message}`,
+          lastUpdateCheck: checkedAt,
         });
       }
     }),

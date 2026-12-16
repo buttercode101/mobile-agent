@@ -4,6 +4,10 @@ import type {
   PluginHostContext,
 } from "./types";
 
+/**
+ * Runs trusted plugin setup code in the app's JavaScript runtime.
+ * This validates plugin shape; it does not isolate untrusted JavaScript.
+ */
 export type SandboxResult =
   | { ok: true; plugin: LoadedPlugin }
   | { error: string; ok: false };

@@ -82,6 +82,7 @@ class DeviceScreenCaptureService : Service() {
 
       val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
       val mediaProjection = manager.getMediaProjection(resultCode, resultData)
+        ?: throw IllegalStateException("Android did not grant a media projection.")
       projection = mediaProjection
       mediaProjection.registerCallback(object : MediaProjection.Callback() {
         override fun onStop() {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { runPluginSetup } from "../sandbox";
 
-describe("plugin sandbox", () => {
+describe("plugin setup runner", () => {
   it("loads a CommonJS plugin and passes options", async () => {
     const log = vi.fn();
     const result = await runPluginSetup({

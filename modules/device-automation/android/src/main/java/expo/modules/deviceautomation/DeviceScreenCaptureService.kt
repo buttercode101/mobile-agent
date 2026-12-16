@@ -199,10 +199,14 @@ class DeviceScreenCaptureService : Service() {
         bitmap.recycle()
       }
     } catch (_: Exception) {
-      frameResult.set(null)
+      synchronized(captureLock) {
+        if (frameRequest.get() === request) frameResult.set(null)
+      }
     } finally {
       image.close()
-      frameWaiter.get()?.countDown()
+      synchronized(captureLock) {
+        if (frameRequest.get() === request) frameWaiter.get()?.countDown()
+      }
     }
   }
 

@@ -36,7 +36,7 @@ type NativeDeviceAutomation = {
   launchApp(packageName: string): Promise<boolean>
   requestScreenCapture(): Promise<boolean>
   isScreenCaptureActive(): Promise<boolean>
-  captureScreenFrame(timeoutMs: number): Promise<{ base64: string; width: number; height: number; mimeType: string }>
+  captureScreenFrame(timeoutMs: number): Promise<{ base64: string; width: number; height: number; mimeType: string; redactedRegions: number }>
   stopScreenCapture(): Promise<boolean>
   getScreenTree(): Promise<DeviceScreenTree>
   performNodeAction(path: string, treeVersion: number, action: 'click' | 'focus' | 'setText' | 'scrollForward' | 'scrollBackward' | 'longClick', value?: string | null): Promise<boolean>

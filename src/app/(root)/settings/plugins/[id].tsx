@@ -164,7 +164,7 @@ export default function SettingsPluginDetailScreen() {
           </Text>
           <Text className="font-sans text-xs text-muted-foreground dark:text-muted-foreground-dark">
             v{plugin.version}
-            {plugin.sourceUrl ? " · auto-updates on" : ""}
+            {plugin.sourceUrl ? " · update source saved" : " · manual updates"}
           </Text>
         </View>
       </View>
@@ -173,8 +173,19 @@ export default function SettingsPluginDetailScreen() {
         <Text className="font-sans text-sm text-foreground dark:text-foreground-dark">
           {plugin.description || "No description."}
         </Text>
+        {plugin.sourceUrl ? (
+          <Text className="font-sans text-xs text-muted-foreground dark:text-muted-foreground-dark">
+            Updates are checked periodically, but never installed in the background. Review the source and re-import it to apply a new version.
+          </Text>
+        ) : null}
         {plugin.lastError ? (
-          <Text className="font-sans text-xs text-destructive dark:text-destructive-dark">
+          <Text
+            className={
+              plugin.lastError.startsWith("Update available")
+                ? "font-sans text-xs text-amber-700 dark:text-amber-300"
+                : "font-sans text-xs text-destructive dark:text-destructive-dark"
+            }
+          >
             {plugin.lastError}
           </Text>
         ) : null}

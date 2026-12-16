@@ -9,6 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -30,6 +34,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 class DeviceScreenCaptureService : Service() {
+  private data class FrameCaptureRequest(
+    val sensitiveSnapshot: SensitiveBoundsSnapshot,
+    val requestedAtNanos: Long,
+  )
   private var projection: MediaProjection? = null
   private var virtualDisplay: VirtualDisplay? = null
   private var imageReader: ImageReader? = null
@@ -132,12 +140,19 @@ class DeviceScreenCaptureService : Service() {
 
   private fun handleImage(reader: ImageReader) {
     val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return
+    val request = frameRequest.get()
+    if (!captureRequested.get() || request == null || image.timestamp < request.requestedAtNanos) {
+      image.close()
+      return
+    }
     if (!captureRequested.compareAndSet(true, false)) {
       image.close()
       return
     }
 
     try {
+      val actor = DeviceActorAccessibilityService.current() ?: return
+      if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
       val plane = image.planes.firstOrNull() ?: return
       val pixelStride = plane.pixelStride
       val rowStride = plane.rowStride
@@ -145,26 +160,56 @@ class DeviceScreenCaptureService : Service() {
       val rowPadding = rowStride - pixelStride * frameWidth
       val paddedWidth = frameWidth + (rowPadding / pixelStride)
       val bitmap = Bitmap.createBitmap(paddedWidth, frameHeight, Bitmap.Config.ARGB_8888)
-      bitmap.copyPixelsFromBuffer(plane.buffer)
       val cropped = if (paddedWidth == frameWidth) bitmap else Bitmap.createBitmap(bitmap, 0, 0, frameWidth, frameHeight)
-      val bytes = ByteArrayOutputStream().use { output ->
-        cropped.compress(Bitmap.CompressFormat.JPEG, 78, output)
-        output.toByteArray()
+      try {
+        bitmap.copyPixelsFromBuffer(plane.buffer)
+        if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
+        val redactedRegions = redactSensitiveRegions(cropped, request.sensitiveSnapshot.bounds)
+        if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
+        val bytes = ByteArrayOutputStream().use { output ->
+          cropped.compress(Bitmap.CompressFormat.JPEG, 78, output)
+          output.toByteArray()
+        }
+        frameResult.set(mapOf(
+          "base64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
+          "width" to frameWidth,
+          "height" to frameHeight,
+          "mimeType" to "image/jpeg",
+          "redactedRegions" to redactedRegions,
+        ))
+      } finally {
+        if (cropped !== bitmap) cropped.recycle()
+        bitmap.recycle()
       }
-      if (cropped !== bitmap) cropped.recycle()
-      bitmap.recycle()
-      frameResult.set(mapOf(
-        "base64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
-        "width" to frameWidth,
-        "height" to frameHeight,
-        "mimeType" to "image/jpeg",
-      ))
     } catch (_: Exception) {
       frameResult.set(null)
     } finally {
       image.close()
       frameWaiter.get()?.countDown()
     }
+  }
+
+  private fun redactSensitiveRegions(bitmap: Bitmap, bounds: List<Rect>): Int {
+    if (bounds.isEmpty()) return 0
+    val canvas = Canvas(bitmap)
+    val paint = Paint().apply {
+      color = Color.BLACK
+      style = Paint.Style.FILL
+      isAntiAlias = false
+    }
+    var redacted = 0
+    for (rect in bounds) {
+      // A small margin prevents antialiased glyph edges from surviving the mask.
+      val left = (rect.left - 2).coerceIn(0, bitmap.width)
+      val top = (rect.top - 2).coerceIn(0, bitmap.height)
+      val right = (rect.right + 2).coerceIn(0, bitmap.width)
+      val bottom = (rect.bottom + 2).coerceIn(0, bitmap.height)
+      if (right > left && bottom > top) {
+        canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), paint)
+        redacted++
+      }
+    }
+    return redacted
   }
 
   private fun createNotification(): Notification {
@@ -197,11 +242,14 @@ class DeviceScreenCaptureService : Service() {
 
   fun captureFrame(timeoutMs: Long): Map<String, Any?>? {
     if (!active) return null
+    val actor = DeviceActorAccessibilityService.current() ?: return null
+    val sensitiveSnapshot = actor.sensitiveBoundsSnapshot() ?: return null
     val latch = CountDownLatch(1)
     synchronized(captureLock) {
       if (frameWaiter.get() != null) return null
       frameResult.set(null)
       frameWaiter.set(latch)
+      frameRequest.set(FrameCaptureRequest(sensitiveSnapshot, System.nanoTime()))
       captureRequested.set(true)
     }
     val completed = try {
@@ -212,6 +260,7 @@ class DeviceScreenCaptureService : Service() {
     } finally {
       synchronized(captureLock) {
         captureRequested.set(false)
+        frameRequest.set(null)
         frameWaiter.set(null)
       }
     }
@@ -221,6 +270,7 @@ class DeviceScreenCaptureService : Service() {
   override fun onDestroy() {
     active = false
     captureRequested.set(false)
+    frameRequest.set(null)
     frameWaiter.getAndSet(null)?.countDown()
     virtualDisplay?.release()
     virtualDisplay = null
@@ -246,6 +296,7 @@ class DeviceScreenCaptureService : Service() {
     private const val NOTIFICATION_ID = 31002
     private val captureLock = Any()
     private val captureRequested = AtomicBoolean(false)
+    private val frameRequest = AtomicReference<FrameCaptureRequest?>(null)
     private val frameWaiter = AtomicReference<CountDownLatch?>(null)
     private val frameResult = AtomicReference<Map<String, Any?>?>(null)
     @Volatile var active = false

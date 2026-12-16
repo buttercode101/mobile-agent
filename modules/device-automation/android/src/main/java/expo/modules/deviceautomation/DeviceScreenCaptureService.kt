@@ -35,8 +35,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class DeviceScreenCaptureService : Service() {
   private data class FrameCaptureRequest(
-    val sensitiveSnapshot: SensitiveBoundsSnapshot,
-    val requestedAtNanos: Long,
+    val initialSensitiveSnapshot: SensitiveBoundsSnapshot,
   )
   private var projection: MediaProjection? = null
   private var virtualDisplay: VirtualDisplay? = null
@@ -141,7 +140,7 @@ class DeviceScreenCaptureService : Service() {
   private fun handleImage(reader: ImageReader) {
     val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return
     val request = frameRequest.get()
-    if (!captureRequested.get() || request == null || image.timestamp < request.requestedAtNanos) {
+    if (!captureRequested.get() || request == null) {
       image.close()
       return
     }
@@ -152,7 +151,8 @@ class DeviceScreenCaptureService : Service() {
 
     try {
       val actor = DeviceActorAccessibilityService.current() ?: return
-      if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
+      val sensitiveSnapshot = actor.sensitiveBoundsSnapshot() ?: return
+      if (sensitiveSnapshot.treeVersion != request.initialSensitiveSnapshot.treeVersion) return
       val plane = image.planes.firstOrNull() ?: return
       val pixelStride = plane.pixelStride
       val rowStride = plane.rowStride
@@ -160,25 +160,42 @@ class DeviceScreenCaptureService : Service() {
       val rowPadding = rowStride - pixelStride * frameWidth
       val paddedWidth = frameWidth + (rowPadding / pixelStride)
       val bitmap = Bitmap.createBitmap(paddedWidth, frameHeight, Bitmap.Config.ARGB_8888)
-      val cropped = if (paddedWidth == frameWidth) bitmap else Bitmap.createBitmap(bitmap, 0, 0, frameWidth, frameHeight)
       try {
+        // Populate the source bitmap before creating a cropped copy.
         bitmap.copyPixelsFromBuffer(plane.buffer)
-        if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
-        val redactedRegions = redactSensitiveRegions(cropped, request.sensitiveSnapshot.bounds)
-        if (actor.currentTreeVersion() != request.sensitiveSnapshot.treeVersion) return
-        val bytes = ByteArrayOutputStream().use { output ->
-          cropped.compress(Bitmap.CompressFormat.JPEG, 78, output)
-          output.toByteArray()
+        val cropped = if (paddedWidth == frameWidth) bitmap else Bitmap.createBitmap(bitmap, 0, 0, frameWidth, frameHeight)
+        try {
+          if (
+            actor.currentTreeVersion() != sensitiveSnapshot.treeVersion ||
+            frameRequest.get() !== request
+          ) return
+          val redactedRegions = redactSensitiveRegions(cropped, sensitiveSnapshot.bounds)
+          if (
+            actor.currentTreeVersion() != sensitiveSnapshot.treeVersion ||
+            frameRequest.get() !== request
+          ) return
+          val bytes = ByteArrayOutputStream().use { output ->
+            cropped.compress(Bitmap.CompressFormat.JPEG, 78, output)
+            output.toByteArray()
+          }
+          synchronized(captureLock) {
+            if (
+              frameRequest.get() !== request ||
+              frameWaiter.get() == null ||
+              actor.currentTreeVersion() != sensitiveSnapshot.treeVersion
+            ) return
+            frameResult.set(mapOf(
+              "base64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
+              "width" to frameWidth,
+              "height" to frameHeight,
+              "mimeType" to "image/jpeg",
+              "redactedRegions" to redactedRegions,
+            ))
+          }
+        } finally {
+          if (cropped !== bitmap) cropped.recycle()
         }
-        frameResult.set(mapOf(
-          "base64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
-          "width" to frameWidth,
-          "height" to frameHeight,
-          "mimeType" to "image/jpeg",
-          "redactedRegions" to redactedRegions,
-        ))
       } finally {
-        if (cropped !== bitmap) cropped.recycle()
         bitmap.recycle()
       }
     } catch (_: Exception) {
@@ -249,7 +266,7 @@ class DeviceScreenCaptureService : Service() {
       if (frameWaiter.get() != null) return null
       frameResult.set(null)
       frameWaiter.set(latch)
-      frameRequest.set(FrameCaptureRequest(sensitiveSnapshot, System.nanoTime()))
+      frameRequest.set(FrameCaptureRequest(sensitiveSnapshot))
       captureRequested.set(true)
     }
     val completed = try {
@@ -257,12 +274,12 @@ class DeviceScreenCaptureService : Service() {
     } catch (_: InterruptedException) {
       Thread.currentThread().interrupt()
       false
-    } finally {
-      synchronized(captureLock) {
-        captureRequested.set(false)
-        frameRequest.set(null)
-        frameWaiter.set(null)
-      }
+    }
+    synchronized(captureLock) {
+      captureRequested.set(false)
+      frameRequest.set(null)
+      frameWaiter.set(null)
+      if (!completed) frameResult.set(null)
     }
     return if (completed) frameResult.getAndSet(null) else null
   }

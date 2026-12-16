@@ -106,12 +106,20 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
           return complete({ action: input.action, success: opened, text: opened ? "Android Accessibility settings opened. The user must enable Mobile Agent manually." : "Could not open Android Accessibility settings from the current app state." });
         }
         if (input.action === "requestScreenCapture") {
+          const accessibilityIncluded = await isAccessibilityAutomationIncluded();
+          const accessibilityEnabled = accessibilityIncluded && await isDeviceActorEnabled();
+          if (!accessibilityEnabled) {
+            return complete({
+              action: input.action, success: false, permissionRequired: true,
+              text: "Screenshot capture requires the direct APK and the enabled Accessibility service. Android-marked sensitive regions are masked before screenshots reach the model; capture is disabled when that protection is unavailable.",
+            });
+          }
           const granted = await requestDeviceScreenCapture();
           return complete({
             action: input.action, success: granted, permissionRequired: !granted,
             text: granted
-              ? "Android screen-sharing consent was granted. The capture service is starting; call captureScreen when it is active."
-              : "Screen sharing was not enabled. The user may have denied the Android consent prompt or the request could not be started.",
+              ? "Android screen-sharing consent was granted. The capture service is starting; sensitive regions will be masked before a screenshot reaches the model."
+              : "Screen sharing was not enabled. The user may have denied Android consent or the request could not be started.",
           });
         }
         if (input.action === "stopScreenCapture") {
@@ -128,17 +136,25 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
                 : "This model cannot inspect screenshots and the accessibility tree is not available. Enable Mobile Agent under Android Settings > Accessibility.",
             });
           }
+          const accessibilityIncluded = await isAccessibilityAutomationIncluded();
+          const accessibilityEnabled = accessibilityIncluded && await isDeviceActorEnabled();
+          if (!accessibilityEnabled) {
+            return complete({
+              action: input.action, success: false, permissionRequired: true,
+              text: "Screenshot capture requires the direct APK and enabled Accessibility service so Android-marked sensitive regions can be redacted.",
+            });
+          }
           if (!(await isDeviceScreenCaptureActive())) {
             return complete({
               action: input.action, success: false, permissionRequired: true,
-              text: "Screen capture is not active. Ask the user to approve Android screen sharing by calling requestScreenCapture, then retry.",
+              text: "Screen capture is not active. Enable Accessibility, then ask the user to approve Android screen sharing by calling requestScreenCapture.",
             });
           }
           const frame = await captureDeviceScreenFrame(4500);
-          if (!frame) throw new Error("No screen frame arrived. Confirm the Android screen-sharing indicator is active and retry.");
+          if (!frame) throw new Error("No safe screen frame arrived. The screen may have changed during capture or the Accessibility tree may be unavailable. Retry after confirming the screen is stable.");
           return complete({
             action: input.action, success: true, image: decodeBase64(frame.base64),
-            text: `Current user-authorised Android screen capture (${frame.width}×${frame.height}, JPEG). Inspect the image; do not infer unseen content. This is a single frame, not a continuous recording.`,
+            text: `Current user-authorised Android screenshot (${frame.width}×${frame.height}, JPEG); ${frame.redactedRegions ?? 0} Android-marked sensitive region(s) masked before encoding. Inspect only visible content. This is a single frame, not a continuous recording.`,
           });
         }
 
@@ -146,7 +162,7 @@ export function createDeviceControlTool({ onRecord, supportsImageInput = true }:
         if (!accessibilityIncluded) {
           return complete({
             action: input.action, success: false, permissionRequired: true,
-            text: "This distribution omits AccessibilityService automation. The direct APK build includes screen-tree inspection, taps, typing, scrolling and navigation. This build can still launch apps, inspect power/network conditions and capture user-approved screenshots.",
+            text: "This distribution omits AccessibilityService automation. The direct APK build includes screen-tree inspection, taps, typing, scrolling, navigation and privacy-redacted screenshots. This build can still launch apps and inspect power/network conditions; screenshots are disabled because sensitive-region redaction is unavailable.",
           });
         }
         const enabled = await isDeviceActorEnabled();

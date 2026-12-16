@@ -31,7 +31,12 @@ const plugin: PluginConfig = {
 };
 
 function createRepositories(current: PluginConfig = plugin) {
-  const update = vi.fn(async () => undefined);
+  const update = vi.fn(
+    async (
+      _id: string,
+      _input: Parameters<Repositories["pluginRepository"]["update"]>[1],
+    ) => undefined,
+  );
   const repositories = {
     pluginRepository: {
       listEnabled: vi.fn(async () => [current]),
@@ -47,43 +52,38 @@ beforeEach(() => {
 });
 
 describe("checkPluginUpdates", () => {
-  it("reports a newer version without replacing executable plugin code", async () => {
+  it("detects a newer version without replacing executable plugin code", async () => {
     fetchPluginFromUrl.mockResolvedValue(
       '// @mobile-agent-plugin {"name":"Weather Tools","version":"2.0.0"}\nmodule.exports = {};',
+    );
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const { repositories, update } = createRepositories();
+
+    await checkPluginUpdates(repositories);
+
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining("Version 2.0.0 is available"),
+    );
+    expect(update).toHaveBeenCalledWith(
+      plugin.id,
+      expect.objectContaining({ lastUpdateCheck: expect.any(String) }),
+    );
+    expect(update.mock.calls[0][1]).not.toHaveProperty("version");
+    expect(writePluginFile).not.toHaveBeenCalled();
+    info.mockRestore();
+  });
+
+  it("does not replace code when the remote version is unchanged", async () => {
+    fetchPluginFromUrl.mockResolvedValue(
+      '// @mobile-agent-plugin {"name":"Weather Tools","version":"1.0.0"}\nmodule.exports = {};',
     );
     const { repositories, update } = createRepositories();
 
     await checkPluginUpdates(repositories);
 
-    expect(update).toHaveBeenCalledOnce();
     expect(update).toHaveBeenCalledWith(
       plugin.id,
-      expect.objectContaining({
-        lastError: expect.stringContaining("Update available (v2.0.0)"),
-        lastUpdateCheck: expect.any(String),
-      }),
-    );
-    expect(update.mock.calls[0][1]).not.toHaveProperty("version");
-    expect(writePluginFile).not.toHaveBeenCalled();
-  });
-
-  it("clears a stale update notice when the remote version is not newer", async () => {
-    fetchPluginFromUrl.mockResolvedValue(
-      '// @mobile-agent-plugin {"name":"Weather Tools","version":"1.0.0"}\nmodule.exports = {};',
-    );
-    const { repositories, update } = createRepositories({
-      ...plugin,
-      lastError: "Update available (v2.0.0).",
-    });
-
-    await checkPluginUpdates(repositories);
-
-    expect(update).toHaveBeenCalledWith(
-      plugin.id,
-      expect.objectContaining({
-        lastError: null,
-        lastUpdateCheck: expect.any(String),
-      }),
+      expect.objectContaining({ lastUpdateCheck: expect.any(String) }),
     );
     expect(writePluginFile).not.toHaveBeenCalled();
   });
@@ -92,17 +92,20 @@ describe("checkPluginUpdates", () => {
     fetchPluginFromUrl.mockResolvedValue(
       '// @mobile-agent-plugin {"name":"Different Plugin","version":"9.0.0"}\nmodule.exports = {};',
     );
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { repositories, update } = createRepositories();
 
     await checkPluginUpdates(repositories);
 
+    expect(warning).toHaveBeenCalledWith(
+      expect.stringContaining("plugin ID mismatch"),
+    );
     expect(update).toHaveBeenCalledWith(
       plugin.id,
-      expect.objectContaining({
-        lastError: "Update skipped: plugin ID mismatch",
-      }),
+      expect.objectContaining({ lastUpdateCheck: expect.any(String) }),
     );
     expect(writePluginFile).not.toHaveBeenCalled();
+    warning.mockRestore();
   });
 
   it("does not check a plugin again before the daily interval expires", async () => {

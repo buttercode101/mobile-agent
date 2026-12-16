@@ -55,7 +55,10 @@ class DeviceScreenCaptureService : Service() {
   }
 
   private fun startCapture(intent: Intent) {
-    if (active) return
+    if (active) {
+      reportStartResult(true)
+      return
+    }
     val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
     val resultData = if (Build.VERSION.SDK_INT >= 33) {
       intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -64,6 +67,7 @@ class DeviceScreenCaptureService : Service() {
       intent.getParcelableExtra(EXTRA_RESULT_DATA)
     }
     if (resultCode != android.app.Activity.RESULT_OK || resultData == null) {
+      reportStartResult(false)
       stopSelf()
       return
     }
@@ -112,10 +116,18 @@ class DeviceScreenCaptureService : Service() {
         imageHandler,
       ) ?: throw IllegalStateException("Android did not create a screen capture display.")
       active = true
-    } catch (error: Exception) {
+      reportStartResult(true)
+    } catch (_: Exception) {
       active = false
+      reportStartResult(false)
       stopSelf()
     }
+  }
+
+  private fun reportStartResult(success: Boolean) {
+    val callback = onStartResult
+    onStartResult = null
+    callback?.invoke(success)
   }
 
   private fun handleImage(reader: ImageReader) {
@@ -238,6 +250,7 @@ class DeviceScreenCaptureService : Service() {
     private val frameResult = AtomicReference<Map<String, Any?>?>(null)
     @Volatile var active = false
       private set
+    @Volatile var onStartResult: ((Boolean) -> Unit)? = null
     @Volatile private var instance: DeviceScreenCaptureService? = null
 
     fun captureLatestFrame(timeoutMs: Long = 4000): Map<String, Any?>? =

@@ -79,7 +79,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
   /** Android 14+ exposes an explicit sensitivity flag for non-password private fields. */
   private fun isSensitiveNode(node: AccessibilityNodeInfo): Boolean {
     return node.isPassword || (
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && node.isDataSensitive
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && node.isAccessibilityDataSensitive()
     )
   }
 

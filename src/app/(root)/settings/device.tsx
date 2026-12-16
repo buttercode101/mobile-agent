@@ -100,7 +100,7 @@ export default function DeviceControlSettingsScreen() {
           ? "Device-control capabilities are available in Android builds."
           : accessibilityIncluded
             ? "Let the agent inspect and interact with Android apps only after you explicitly enable the system permission. You can revoke access at any time in Android Settings."
-            : "This build supports app launching and user-approved screen capture. Full cross-app UI automation is available only in the direct APK distribution."}
+            : "This build supports app launching and power/network awareness. Screen capture and cross-app UI automation are unavailable in this distribution."}
       </Text>
 
       {Platform.OS !== "android" ? (
@@ -120,7 +120,7 @@ export default function DeviceControlSettingsScreen() {
                 Accessibility automation not included
               </Text>
               <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
-                This distribution omits cross-app AccessibilityService automation. The direct APK build contains the full device actor. This build still supports app launching, user-approved screen capture and available integrations.
+                This distribution omits AccessibilityService automation. To avoid sending unredacted pixels to the model, screenshots are disabled too. The direct APK build includes the full device actor and sensitive-region screenshot masking.
               </Text>
             </Card>
           ) : (
@@ -134,7 +134,7 @@ export default function DeviceControlSettingsScreen() {
                   Accessibility service
                 </Text>
                 <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
-                  Reads the visible UI hierarchy and performs user-requested taps, typing, scrolling and navigation. Password field contents are redacted.
+                  Reads the visible UI hierarchy and performs user-requested taps, typing, scrolling and navigation. Password and Android-marked sensitive fields are redacted from the tree and masked in screenshots.
                 </Text>
                 <View className="mt-2 flex-row items-center gap-2">
                   <View className={accessibilityEnabled ? "h-2 w-2 rounded-full bg-green-600" : "h-2 w-2 rounded-full bg-muted-foreground"} />
@@ -159,42 +159,53 @@ export default function DeviceControlSettingsScreen() {
           </Card>
           )}
 
-          <Card className="overflow-hidden">
-            <View className="flex-row items-start gap-sp-3 p-sp-4">
-              <View className="h-10 w-10 items-center justify-center rounded-ui bg-secondary dark:bg-secondary-dark">
-                <Shield color={theme.text} size={20} />
-              </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">
-                  Screen sharing
-                </Text>
-                <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
-                  Allows the agent to request a single screenshot for visual understanding. Android displays its own consent prompt and a persistent notification while sharing is active.
-                </Text>
-                <View className="mt-2 flex-row items-center gap-2">
-                  <View className={screenCaptureActive ? "h-2 w-2 rounded-full bg-green-600" : "h-2 w-2 rounded-full bg-muted-foreground"} />
-                  <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
-                    {screenCaptureActive ? "Screen sharing active" : "Not sharing"}
+          {accessibilityIncluded ? (
+            <Card className="overflow-hidden">
+              <View className="flex-row items-start gap-sp-3 p-sp-4">
+                <View className="h-10 w-10 items-center justify-center rounded-ui bg-secondary dark:bg-secondary-dark">
+                  <Shield color={theme.text} size={20} />
+                </View>
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">
+                    Screen sharing
                   </Text>
+                  <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
+                    Requests one screenshot at a time. Android-marked sensitive fields are masked before the image reaches the model. Android shows its own consent prompt and a persistent notification while sharing is active.
+                  </Text>
+                  <View className="mt-2 flex-row items-center gap-2">
+                    <View className={screenCaptureActive ? "h-2 w-2 rounded-full bg-green-600" : "h-2 w-2 rounded-full bg-muted-foreground"} />
+                    <Text className="font-sans text-xs font-medium text-foreground dark:text-foreground-dark">
+                      {screenCaptureActive ? "Screen sharing active" : accessibilityEnabled ? "Not sharing" : "Enable Accessibility first"}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
-            <Separator />
-            <View className="gap-sp-3 p-sp-4">
-              <Button
-                className="w-full"
-                disabled={busy !== null}
-                loading={busy === "capture"}
-                onPress={() => run("capture", screenCaptureActive ? stopDeviceScreenCapture : requestDeviceScreenCapture)}
-                variant={screenCaptureActive ? "destructive" : "default"}
-              >
-                {screenCaptureActive ? "Stop screen sharing" : "Request screen-sharing consent"}
-              </Button>
-              <Text className="font-sans text-xs leading-5 text-muted-foreground dark:text-muted-foreground-dark">
-                Screen capture can include sensitive information visible on your display. Secure windows may appear blank. Stop sharing when the task is complete.
+              <Separator />
+              <View className="gap-sp-3 p-sp-4">
+                <Button
+                  className="w-full"
+                  disabled={busy !== null || !accessibilityEnabled}
+                  loading={busy === "capture"}
+                  onPress={() => run("capture", screenCaptureActive ? stopDeviceScreenCapture : requestDeviceScreenCapture)}
+                  variant={screenCaptureActive ? "destructive" : "default"}
+                >
+                  {screenCaptureActive ? "Stop screen sharing" : accessibilityEnabled ? "Request screen-sharing consent" : "Enable Accessibility first"}
+                </Button>
+                <Text className="font-sans text-xs leading-5 text-muted-foreground dark:text-muted-foreground-dark">
+                  Android-marked sensitive regions are masked, but other visible screen content may still be shared. Secure windows may appear blank. Stop sharing when the task is complete.
+                </Text>
+              </View>
+            </Card>
+          ) : (
+            <Card className="gap-sp-2 p-sp-4">
+              <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">
+                Screen capture unavailable
               </Text>
-            </View>
-          </Card>
+              <Text className="font-sans text-sm leading-5 text-muted-foreground dark:text-muted-foreground-dark">
+                This distribution does not include the Accessibility service needed to identify and mask sensitive regions. Screenshots are disabled rather than sending unredacted screen pixels to the model.
+              </Text>
+            </Card>
+          )}
 
           <Card className="gap-sp-3 p-sp-4">
             <Text className="font-sans text-base font-semibold text-foreground dark:text-foreground-dark">

@@ -68,13 +68,17 @@ jobs:
           MOBILE_AGENT_DISTRIBUTION: ${{ matrix.distribution }}
         run: pnpm exec expo prebuild --platform android --no-install --clean
 
+      - name: Compile Android debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain
+
       - name: Verify merged accessibility-service boundary
         working-directory: android
         shell: bash
         run: |
-          ./gradlew :app:processDebugMainManifest --no-daemon --stacktrace
           MANIFEST="$(find app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -print -quit)"
           test -n "$MANIFEST"
+          echo "Inspecting merged manifest: $MANIFEST"
           if [ "${{ matrix.distribution }}" = "play" ]; then
             if grep -q "DeviceActorAccessibilityService" "$MANIFEST"; then
               echo "AccessibilityService leaked into the Play-compatible manifest."
@@ -83,10 +87,6 @@ jobs:
           else
             grep -q "DeviceActorAccessibilityService" "$MANIFEST"
           fi
-
-      - name: Compile Android debug APK
-        working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4

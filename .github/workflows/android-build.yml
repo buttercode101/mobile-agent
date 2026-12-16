@@ -46,9 +46,10 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Accept Android SDK licenses and install packages
         shell: bash
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
@@ -62,6 +63,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Disable unnecessary Foojay toolchain resolver
+        shell: bash
+        run: |
+          RN_SETTINGS="$(find node_modules/.pnpm -path '*/@react-native/gradle-plugin/settings.gradle.kts' -print -quit)"
+          test -n "$RN_SETTINGS"
+          echo "Using preinstalled Temurin JDK; removing external Foojay resolver from $RN_SETTINGS"
+          sed -i '/foojay-resolver-convention/d' "$RN_SETTINGS"
 
       - name: Generate clean Android project
         env:

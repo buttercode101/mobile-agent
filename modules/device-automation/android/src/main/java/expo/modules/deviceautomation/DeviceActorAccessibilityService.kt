@@ -3,12 +3,18 @@ package expo.modules.deviceautomation
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+
+data class SensitiveBoundsSnapshot(
+  val treeVersion: Long,
+  val bounds: List<Rect>,
+)
 
 class DeviceActorAccessibilityService : AccessibilityService() {
   override fun onServiceConnected() {
@@ -31,7 +37,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     val root = rootInActiveWindow ?: return mapOf("available" to false, "nodes" to emptyList<Any>())
     try {
       val nodes = mutableListOf<Map<String, Any?>>()
-      collect(root, nodes, 0, "0")
+      collect(root, nodes, 0, "0", false)
       if (revision != treeRevision.get()) return mapOf("available" to false, "stale" to true, "nodes" to emptyList<Any>())
       return mapOf(
         "available" to true,
@@ -46,10 +52,36 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     }
   }
 
-  private fun collect(node: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int, path: String) {
+  /**
+   * Capture the sensitive-node bounds for one screenshot request.
+   * A null result means the active accessibility tree was unavailable or changed
+   * while it was inspected; callers must not return an unredacted screenshot.
+   */
+  fun sensitiveBoundsSnapshot(): SensitiveBoundsSnapshot? {
+    val revision = treeRevision.get()
+    val root = rootInActiveWindow ?: return null
+    try {
+      val bounds = mutableListOf<Rect>()
+      collectSensitiveBounds(root, bounds, 0)
+      if (revision != treeRevision.get()) return null
+      return SensitiveBoundsSnapshot(revision, bounds)
+    } finally {
+      root.recycle()
+    }
+  }
+
+  fun currentTreeVersion(): Long = treeRevision.get()
+
+  private fun collect(
+    node: AccessibilityNodeInfo,
+    out: MutableList<Map<String, Any?>>,
+    depth: Int,
+    path: String,
+    ancestorSensitive: Boolean,
+  ) {
     if (depth > 18 || out.size >= 300 || !node.isVisibleToUser) return
-    val sensitive = isSensitiveNode(node)
-    val rect = android.graphics.Rect()
+    val sensitive = ancestorSensitive || isSensitiveNode(node)
+    val rect = Rect()
     node.getBoundsInScreen(rect)
     out.add(mapOf(
       "id" to path,
@@ -69,7 +101,26 @@ class DeviceActorAccessibilityService : AccessibilityService() {
     for (i in 0 until node.childCount) {
       val child = node.getChild(i) ?: continue
       try {
-        collect(child, out, depth + 1, "$path.$i")
+        collect(child, out, depth + 1, "$path.$i", sensitive)
+      } finally {
+        child.recycle()
+      }
+    }
+  }
+
+  private fun collectSensitiveBounds(node: AccessibilityNodeInfo, out: MutableList<Rect>, depth: Int) {
+    if (depth > 18 || out.size >= 300 || !node.isVisibleToUser) return
+    if (isSensitiveNode(node)) {
+      val rect = Rect()
+      node.getBoundsInScreen(rect)
+      if (!rect.isEmpty) out.add(Rect(rect))
+      // The parent region covers any descendant text or controls as well.
+      return
+    }
+    for (i in 0 until node.childCount) {
+      val child = node.getChild(i) ?: continue
+      try {
+        collectSensitiveBounds(child, out, depth + 1)
       } finally {
         child.recycle()
       }
@@ -97,7 +148,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
         node = child
       }
       if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
-      if (action == "setText" && (!node.isEditable || isSensitiveNode(node) || (value?.length ?: 0) > 5000)) return false
+      if (action == "setText" && (!node.isEditable || acquired.any { isSensitiveNode(it) } || (value?.length ?: 0) > 5000)) return false
       return when (action) {
         "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)

@@ -36,8 +36,11 @@ function shouldCheck(lastCheck: string | null): boolean {
  * Check remote plugin manifests without replacing executable code.
  *
  * Plugins run in the app's JavaScript runtime, not an isolated sandbox, so a
- * background update must never silently replace code that the user approved.
+ * background update must never silently replace code the user approved.
  * Applying an update requires an explicit re-import from the trusted source.
+ *
+ * Update-check state is deliberately kept separate from lastError: that field
+ * belongs to plugin runtime/load failures and is recalculated during hydration.
  */
 export async function checkPluginUpdates(repositories: Repositories) {
   const plugins = await repositories.pluginRepository.listEnabled();
@@ -56,8 +59,8 @@ export async function checkPluginUpdates(repositories: Repositories) {
         const result = parsePluginManifest(source);
 
         if (!result.ok) {
+          console.warn(`[plugin:${plugin.id}] Update check failed: ${result.error}`);
           await repositories.pluginRepository.update(plugin.id, {
-            lastError: `Update check failed: ${result.error}`,
             lastUpdateCheck: checkedAt,
           });
           return;
@@ -65,29 +68,27 @@ export async function checkPluginUpdates(repositories: Repositories) {
 
         const remoteId = manifestToId(result.manifest);
         if (remoteId !== plugin.id) {
+          console.warn(`[plugin:${plugin.id}] Update skipped: plugin ID mismatch`);
           await repositories.pluginRepository.update(plugin.id, {
-            lastError: "Update skipped: plugin ID mismatch",
             lastUpdateCheck: checkedAt,
           });
           return;
         }
 
         if (isNewerVersion(result.manifest.version, plugin.version)) {
-          await repositories.pluginRepository.update(plugin.id, {
-            lastError: `Update available (v${result.manifest.version}). Automatic replacement is disabled for security. Review the source, then re-import it manually to install.`,
-            lastUpdateCheck: checkedAt,
-          });
-          return;
+          console.info(
+            `[plugin:${plugin.id}] Version ${result.manifest.version} is available. Review the source and re-import manually to apply it.`,
+          );
         }
 
+        // A background check never writes plugin source or changes its version.
         await repositories.pluginRepository.update(plugin.id, {
-          lastError: null,
           lastUpdateCheck: checkedAt,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        console.warn(`[plugin:${plugin.id}] Update check failed: ${message}`);
         await repositories.pluginRepository.update(plugin.id, {
-          lastError: `Update check failed: ${message}`,
           lastUpdateCheck: checkedAt,
         });
       }

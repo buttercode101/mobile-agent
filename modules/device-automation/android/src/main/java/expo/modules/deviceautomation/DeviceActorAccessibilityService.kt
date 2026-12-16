@@ -48,7 +48,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
 
   private fun collect(node: AccessibilityNodeInfo, out: MutableList<Map<String, Any?>>, depth: Int, path: String) {
     if (depth > 18 || out.size >= 300 || !node.isVisibleToUser) return
-    val sensitive = node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive)
+    val sensitive = node.isPassword
     val rect = android.graphics.Rect()
     node.getBoundsInScreen(rect)
     out.add(mapOf(
@@ -90,7 +90,7 @@ class DeviceActorAccessibilityService : AccessibilityService() {
         node = child
       }
       if (treeRevision.get() != expectedTreeVersion || !node.isVisibleToUser || !node.isEnabled) return false
-      if (action == "setText" && (!node.isEditable || node.isPassword || (Build.VERSION.SDK_INT >= 34 && node.isDataSensitive) || (value?.length ?: 0) > 5000)) return false
+      if (action == "setText" && (!node.isEditable || node.isPassword || (value?.length ?: 0) > 5000)) return false
       return when (action) {
         "click" -> node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         "focus" -> node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)

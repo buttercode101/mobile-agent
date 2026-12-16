@@ -62,6 +62,12 @@ class DeviceAutomationModule : Module() {
 
     AsyncFunction("requestScreenCapture") { promise: Promise ->
       val activity = appContext.currentActivity
+      if (DeviceActorAccessibilityService.current() == null) {
+        // Screen capture requires the accessibility tree so Android-marked
+        // sensitive regions can be masked before pixels reach the model.
+        promise.resolve(false)
+        return@AsyncFunction
+      }
       if (activity == null || DeviceScreenCaptureService.active || screenCapturePromise != null) {
         promise.resolve(DeviceScreenCaptureService.active)
         return@AsyncFunction

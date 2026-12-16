@@ -110,7 +110,7 @@ export function PluginImportDrawer({
         <DrawerHeader>
           <DrawerTitle>Import plugin</DrawerTitle>
           <DrawerDescription>
-            {`Plugins are .js files that start with a // @mobile-agent-plugin manifest header. A plain tool or script is not a plugin.`}
+            {`Plugins are executable JavaScript files with a // @mobile-agent-plugin manifest header. They run inside the app's JavaScript runtime; they are not isolated in a security sandbox. Only install plugins from sources you trust.`}
           </DrawerDescription>
         </DrawerHeader>
         <DrawerBody contentContainerClassName="gap-sp-3 pb-sp-4">

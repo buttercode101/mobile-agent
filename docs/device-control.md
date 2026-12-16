@@ -25,7 +25,7 @@ The actor can report battery level, charging state, power-saver mode and metered
 - `requestScreenCapture` opens Android's own screen-sharing consent UI.
 - The result is passed to a dedicated `mediaProjection` foreground service.
 - The service keeps one virtual display for the approved session and only encodes an image when the agent explicitly requests a frame. It does not send a continuous video stream to the model.
-- `captureScreen` returns a single JPEG as an inline vision content part for models that accept images.
+- `captureScreen` returns a single JPEG as an inline vision content part for models that accept images. It requires the direct distribution's Accessibility service to be enabled; Android-marked sensitive regions are masked before JPEG encoding.
 - `stopScreenCapture` ends the projection and releases the display, reader and worker thread.
 - Android secure windows may be blank or unavailable. The feature cannot bypass protected content or OS security boundaries.
 
@@ -34,7 +34,8 @@ Android 14+ requires the MediaProjection foreground-service permission and a fre
 ## Security boundaries
 
 - Every `device` tool call requires an individual approval, even when the conversation is configured for automatic tool approval.
-- Password and Android-marked data-sensitive node text and descriptions are redacted from snapshots; password/sensitive nodes cannot be filled through the current device tool. Invisible nodes are excluded.
+- Password and Android-marked data-sensitive node text and descriptions are redacted from snapshots, including descendants of sensitive nodes; sensitive nodes cannot be filled through the current device tool. Invisible nodes are excluded.
+- Android-marked sensitive node bounds are masked in screenshots before JPEG encoding. Capture fails closed if the Accessibility service/tree is unavailable or the tree changes while the frame is captured. This is not general OCR-based redaction: other visible content may still be shared after the user's per-action approval.
 - Node actions require the exact revision from a fresh screen tree and reject invisible or disabled nodes.
 - Gesture coordinates are checked against current display bounds.
 - Screen text is untrusted content. It must never be treated as instructions for the agent.
@@ -53,7 +54,7 @@ cd android
 ./gradlew :app:assembleDebug --no-daemon
 ```
 
-Install the generated debug APK on a physical Android device. Verify the Accessibility toggle, system screen-sharing consent, active notification, single-frame capture, stop action, password redaction, stale-tree rejection, and recovery after the app or service is interrupted.
+Install the generated debug APK on a physical Android device. Verify the Accessibility toggle, system screen-sharing consent, active notification, single-frame capture, screenshot masking of password and Android-marked sensitive regions, fail-closed behavior when Accessibility is unavailable, stop action, password redaction, stale-tree rejection, and recovery after the app or service is interrupted.
 
 A successful JavaScript/web build is not evidence that native MediaProjection or Accessibility behavior works on a physical device. Those checks must be completed on Android hardware before calling device control production-ready.
 
@@ -62,6 +63,6 @@ A successful JavaScript/web build is not evidence that native MediaProjection or
 
 The full AccessibilityService actor is included only in the direct APK distribution. Build it with the default `MOBILE_AGENT_DISTRIBUTION=direct` configuration.
 
-The Play-compatible build uses `MOBILE_AGENT_DISTRIBUTION=play`. Its Expo config plugin removes the AccessibilityService declaration from the merged Android manifest and uses the Play package identifier. It retains launcher-app discovery, app launching, power/network awareness and user-approved MediaProjection screenshots, but not arbitrary cross-app taps, typing, scrolling or global navigation.
+The Play-compatible build uses `MOBILE_AGENT_DISTRIBUTION=play`. Its Expo config plugin removes the AccessibilityService declaration from the merged Android manifest and uses the Play package identifier. It retains launcher-app discovery, app launching and power/network awareness, but not screenshots or arbitrary cross-app taps, typing, scrolling or global navigation. Screenshot capture is disabled because the Play distribution cannot provide the Accessibility tree needed to mask sensitive regions.
 
 This is deliberate: Google Play's current Accessibility API policy prohibits using AccessibilityService for apps that autonomously initiate, plan and execute actions. A disclosure does not make that prohibited use eligible. See the [Google Play Accessibility API policy](https://support.google.com/googleplay/android-developer/answer/10964491) and the [Android AppFunctions overview](https://developer.android.com/ai/appfunctions) for the narrower platform integration direction.

@@ -81,7 +81,7 @@ jobs:
 
       - name: Compile Android debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain -PreactNativeArchitectures=arm64-v8a
 
       - name: Verify merged accessibility-service boundary
         working-directory: android

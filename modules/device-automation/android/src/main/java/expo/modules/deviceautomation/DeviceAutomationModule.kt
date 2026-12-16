@@ -5,6 +5,8 @@ import android.content.IntentFilter
 import android.content.ComponentName
 import android.os.BatteryManager
 import android.os.PowerManager
+import android.os.Handler
+import android.os.Looper
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.provider.Settings
@@ -18,6 +20,16 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 class DeviceAutomationModule : Module() {
   private var screenCapturePromise: Promise? = null
+  private val screenCaptureHandler = Handler(Looper.getMainLooper())
+  private var screenCaptureTimeout: Runnable? = null
+
+  private fun finishScreenCaptureRequest(success: Boolean) {
+    screenCaptureTimeout?.let(screenCaptureHandler::removeCallbacks)
+    screenCaptureTimeout = null
+    val pending = screenCapturePromise
+    screenCapturePromise = null
+    pending?.resolve(success)
+  }
 
   override fun definition() = ModuleDefinition {
     Name("DeviceAutomation")
@@ -66,8 +78,6 @@ class DeviceAutomationModule : Module() {
 
     OnActivityResult { activity, payload ->
       if (payload.requestCode != SCREEN_CAPTURE_REQUEST) return@OnActivityResult
-      val promise = screenCapturePromise
-      screenCapturePromise = null
       val data = payload.data
       if (payload.resultCode == android.app.Activity.RESULT_OK && data != null) {
         val serviceIntent = Intent(activity, DeviceScreenCaptureService::class.java).apply {
@@ -75,14 +85,21 @@ class DeviceAutomationModule : Module() {
           putExtra(DeviceScreenCaptureService.EXTRA_RESULT_CODE, payload.resultCode)
           putExtra(DeviceScreenCaptureService.EXTRA_RESULT_DATA, data)
         }
+        DeviceScreenCaptureService.onStartResult = { success ->
+          finishScreenCaptureRequest(success)
+        }
+        screenCaptureTimeout = Runnable {
+          DeviceScreenCaptureService.onStartResult = null
+          finishScreenCaptureRequest(false)
+        }.also { screenCaptureHandler.postDelayed(it, 15_000) }
         try {
           ContextCompat.startForegroundService(activity, serviceIntent)
-          promise?.resolve(true)
         } catch (_: Exception) {
-          promise?.resolve(false)
+          DeviceScreenCaptureService.onStartResult = null
+          finishScreenCaptureRequest(false)
         }
       } else {
-        promise?.resolve(false)
+        finishScreenCaptureRequest(false)
       }
     }
 
